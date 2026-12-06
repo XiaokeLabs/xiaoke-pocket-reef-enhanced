@@ -1,0 +1,17 @@
+{
+  "name": "bread-compact-wifi-s3cam-st7789-240x240-4key",
+  "target": "esp32s3",
+  "flash_mb": 16,
+  "psram": "oct",
+  "screen": [
+    240,
+    240
+  ],
+  "logical_canvas": [
+    240,
+    240
+  ],
+  "input": "boot-up-down",
+  "hardware_verified": false,
+  "primary_alias_gpio": 14
+}

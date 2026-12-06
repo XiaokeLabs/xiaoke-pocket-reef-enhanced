@@ -1,0 +1,17 @@
+build/
+dist/
+managed_components/
+sdkconfig
+__pycache__/
+
+# Build/test logs and local caches (do not publish)
+*.log
+.cache/
+
+# Local machine files (do not publish)
+.DS_Store
+.env
+.env.*
+!.env.example
+*.pem
+*.key
