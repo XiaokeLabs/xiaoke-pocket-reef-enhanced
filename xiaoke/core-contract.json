@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "core_catalog_sha256": "dd2999df8bcf4cdc6b554c8c5782a904ad9797e2a34261f369c5b0e5beb6b8f7",
+  "protocol_version": 2,
+  "sdk_commit": "9a97f6c54ec638111ce55cd36581b3c192f15207",
+  "upstream_commit": "a78ca19d5bc9a12ee0853b9f509530276d36aa03",
+  "chip_revisions": {
+    "bread-compact-wifi-s3cam-st7789-240x240-4key": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    }
+  },
+  "recovery_layouts": {
+    "bread-compact-wifi-s3cam-st7789-240x240-4key": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "cf18bda2a946c5b6958a256e2093fb79a929b8a371bb834c73c2d7fa33d8957a",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    }
+  },
+  "display_profiles": {
+    "bread-compact-wifi-s3cam-st7789-240x240-4key": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "user_view_rotation_degrees": 90,
+      "orientation_verified": false,
+      "safe_inset_px": 0,
+      "rotation_degrees": 90
+    }
+  }
+}
