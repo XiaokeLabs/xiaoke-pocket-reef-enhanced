@@ -10,7 +10,9 @@ inline const char* skyName(Sky s,bool day) {
     switch(s) {case Sky::Clear:return day?"晴":"晴夜";case Sky::Cloud:return "多云";case Sky::Rain:return "雨";
     case Sky::Snow:return "雪";case Sky::Fog:return "雾";case Sky::Storm:return "雷雨";default:return "天气待更新";}
 }
-inline const char* cityName(int city) {return city>=0 && city<cityCount?cities[city].name:"自定";}
+inline const char* cityName(int city,const NetworkView& net) {
+    return city>=0 && city<cityCount?cities[city].name:(net.customName[0]?net.customName:"自定");
+}
 inline const char* lampName(int lamp) {return lamp==1?"常亮":lamp==2?"关闭":"自动";}
 inline void cloud(Art& a,int x,int y,Color c) {
     a.oval(x-8,y,9,4,c);a.oval(x,y-3,8,6,c);a.oval(x+8,y,9,4,c);
@@ -81,7 +83,7 @@ inline void atmosphere(Art& a,const Climate& c,const char* city,const Tank& tank
         a.line(mast,7,(mast+tip)*.5f,8,prism::yellowEdge,2.6f);
     }
     char label[64];snprintf(label,sizeof(label),"%s  %s",city,skyName(sky,c.weather.day));
-    a.rect(5,5,sky==Sky::Unknown?103:80,21,prism::panel);a.text(10,7,label,prism::white);
+    a.rect(5,5,std::max(sky==Sky::Unknown?103:80,int(std::string_view(city).size()/3)*13+(sky==Sky::Unknown?78:40)),21,prism::panel);a.text(10,7,label,prism::white);
 }
 inline void toyShape(Art& a,int x,int y,int kind,float t) {
     auto amber=prism::lemon,rose=rgb(255,186,191),cream=prism::white;
@@ -121,7 +123,7 @@ inline void frame(uint16_t* pixels,const Tank& tank,const Climate& c,const Netwo
         else if(fish.life==Life::Egg) {int x=55+i*12;a.oval(x,197,4,5,prism::lemon);a.oval(x+1,197,1,2,rgb(174,127,62));}
     }
     if(dance>=0) dancers(a,dance);
-    atmosphere(a,c,cityName(tank.state.city),tank);
+    atmosphere(a,c,cityName(tank.state.city,net),tank);
     a.rect(0,209,240,31,prism::panel);
     if(ui.page==Page::Tank) {
         if(c.hasTemperature()) snprintf(s,sizeof(s),"%s %+.1f°C",c.sensors.temperature10!=-10000?"探头":"室外",c.temperature()/10.);
@@ -149,7 +151,7 @@ inline void frame(uint16_t* pixels,const Tank& tank,const Climate& c,const Netwo
         for(int j=0;j<7;++j) {
             int y=66+j*19; if(j==ui.row)a.rect(14,y-1,211,19,prism::selected);
             a.text(22,y,rows[j],paper);
-            if(j==1) a.text(139,y,cityName(tank.state.city),gold);
+            if(j==1) a.text(139,y,cityName(tank.state.city,net),gold);
             if(j==5) {
                 snprintf(s,sizeof(s),"%d / %d",ui.volume,maxVolume);
                 a.text(139,y,ui.soundOn && ui.volume ? s : "静音",gold);
@@ -178,7 +180,7 @@ inline void frame(uint16_t* pixels,const Tank& tank,const Climate& c,const Netwo
         a.text(18,180,ui.micReady?"麦克风 · 正在听音乐":"麦克风 · 未就绪",mute);
         a.text(18,204,"中键返回",gold);
     } else {
-        a.text(18,45,"手机配网与天气坐标",sea);
+        a.text(18,45,"手机配网与天气地点",sea);
         if(net.setup) {
             a.text(18,76,"手机连接热点 ReefBand",paper);
             snprintf(s,sizeof(s),"密码  %s",net.password);a.text(18,103,s,paper);

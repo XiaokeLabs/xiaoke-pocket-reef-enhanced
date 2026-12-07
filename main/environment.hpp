@@ -10,6 +10,8 @@ inline constexpr int customCity=cityCount;
 struct NetworkView {
     Weather weather{};
     bool online=false, setup=false, saved=false, custom=false;
+    int city=0;
+    char customName[24]{};
     char password[12]{};
 };
 void startNetwork(int city);
