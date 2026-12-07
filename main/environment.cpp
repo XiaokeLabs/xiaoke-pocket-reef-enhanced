@@ -18,10 +18,18 @@
 #include <cstdio>
 #include <cstring>
 #include <mutex>
+#include <string_view>
 
 namespace band {
 namespace {
 struct Profile { char ssid[33]{}, password[65]{}; double lat=0,lon=0; uint8_t coords=0; };
+struct Credentials { char ssid[33]{}, password[65]{}; };
+struct PlaceSelection { char key[80]{}; uint8_t active=0; };
+PlaceSelection place{};
+bool inheritedWifi=false;
+extern const char portalHtml[] asm("_binary_setup_html_start");
+extern const char placeTable[] asm("_binary_weather_places_tsv_start");
+extern const char placeTableEnd[] asm("_binary_weather_places_tsv_end");
 NetworkView status{};
 Profile profile{};
 std::mutex guard;
@@ -32,20 +40,75 @@ std::atomic<unsigned> apStarts{0};
 esp_netif_t* apNet=nullptr;
 struct ifreq apInterface{};
 int64_t seconds() {return esp_timer_get_time()/1000000;}
-void readConfig() {
+// Use the full province/city/district path: administrative codes can repeat.
+bool lookupPlace(std::string_view key, double& lat, double& lon) {
+    if (key.empty() || key.size()>=sizeof(place.key)) return false;
+    std::string_view rows(placeTable,placeTableEnd-placeTable-1);
+    while (!rows.empty()) {
+        const auto end=rows.find('\n');
+        const auto row=rows.substr(0,end);
+        if (row.size()>key.size() && row[key.size()]=='\t' && row.substr(0,key.size())==key) {
+            if (key.find_first_of("\r\n")!=key.npos || std::count(key.begin(),key.end(),'\t')!=2) return false;
+            const char* first=row.data()+key.size()+1;
+            char* comma=nullptr;
+            const double x=strtod(first,&comma);
+            if (comma==first || *comma!=',') return false;
+            char* tail=nullptr;
+            const double y=strtod(comma+1,&tail);
+            if (tail==comma+1 || *tail!='\t' || !std::isfinite(x) || !std::isfinite(y) || fabs(x)>180 || fabs(y)>90) return false;
+            lat=y;lon=x;return true;
+        }
+        if (end==rows.npos) break;
+        rows.remove_prefix(end+1);
+    }
+    return false;
+}
+bool writeSetting(const char* key,const void* value,size_t length) {
+    nvs_handle_t h;
+    if (nvs_open("network",NVS_READWRITE,&h)!=ESP_OK) return false;
+    const bool ok=nvs_set_blob(h,key,value,length)==ESP_OK && nvs_commit(h)==ESP_OK;
+    nvs_close(h);return ok;
+}
+void applySelection(const PlaceSelection& next) {
+    place=next;location=next.active;status.city=next.active;
+    const char* district=strrchr(next.key,'\t');
+    strlcpy(status.customName,district?district+1:"自定",sizeof(status.customName));
+    status.weather={};++revision;
+}
+void readConfig(int initialCity) {
+    location=initialCity;place.active=initialCity;status.city=initialCity;
     nvs_handle_t h;
     if (nvs_open("network",NVS_READONLY,&h)!=ESP_OK) return;
     Profile p{};
     size_t n=sizeof(p);
-    if (nvs_get_blob(h,"profile1",&p,&n)!=ESP_OK || n!=sizeof(p) ||
-        !memchr(p.ssid,0,sizeof(p.ssid)) || !memchr(p.password,0,sizeof(p.password)) ||
-        p.coords>1 || !std::isfinite(p.lat) || !std::isfinite(p.lon) || fabs(p.lat)>90 || fabs(p.lon)>180) {
-        p=Profile{}; n=sizeof(p.ssid);
-        nvs_get_str(h,"ssid",p.ssid,&n); n=sizeof(p.password); nvs_get_str(h,"pass",p.password,&n);
+    const bool old=nvs_get_blob(h,"profile1",&p,&n)==ESP_OK && n==sizeof(p) &&
+        memchr(p.ssid,0,sizeof(p.ssid)) && memchr(p.password,0,sizeof(p.password)) &&
+        p.coords<=1 && std::isfinite(p.lat) && std::isfinite(p.lon) && fabs(p.lat)<=90 && fabs(p.lon)<=180;
+    if (!old) p={};
+    Credentials base{},local{};
+    n=sizeof(base.ssid);
+    const bool hasBase=nvs_get_str(h,"ssid",base.ssid,&n)==ESP_OK && base.ssid[0];
+    n=sizeof(base.password);nvs_get_str(h,"pass",base.password,&n);
+    n=sizeof(local);
+    const bool hasLocal=nvs_get_blob(h,"wifi_local",&local,&n)==ESP_OK && n==sizeof(local) &&
+        local.ssid[0] && memchr(local.ssid,0,sizeof(local.ssid)) && memchr(local.password,0,sizeof(local.password));
+    inheritedWifi=!hasLocal && hasBase && (!p.ssid[0] || (!strcmp(base.ssid,p.ssid) && !strcmp(base.password,p.password)));
+    if (hasLocal || inheritedWifi) {
+        const auto& wifi=hasLocal?local:base;
+        strlcpy(p.ssid,wifi.ssid,sizeof(p.ssid));strlcpy(p.password,wifi.password,sizeof(p.password));
     }
+    PlaceSelection next{};n=sizeof(next);
+    if (nvs_get_blob(h,"place",&next,&n)!=ESP_OK || n!=sizeof(next) ||
+        next.active>customCity || !memchr(next.key,0,sizeof(next.key))) {
+        next={};next.active=initialCity;
+    }
+    if (next.key[0]) {
+        if (lookupPlace(next.key,p.lat,p.lon)) p.coords=1;
+        else next.key[0]=0;
+    }
+    if (next.active==customCity && !p.coords) next.active=0;
     nvs_close(h);
-    std::lock_guard<std::mutex> lock(guard);
-    profile=p;status.custom=p.coords;
+    profile=p;status.custom=p.coords;applySelection(next);
 }
 void event(void*,esp_event_base_t base,int32_t id,void*) {
     if (base==WIFI_EVENT && id==WIFI_EVENT_AP_START) ++apStarts;
@@ -71,15 +134,32 @@ bool fetch(double lat,double lon,Weather& out) {
     }
     esp_http_client_cleanup(h);return ok;
 }
-constexpr char page[]=R"HTML(<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>赛博养鱼改进版</title><style>body{font:17px system-ui;background:#09242c;color:#f1f3db;max-width:24em;margin:2em auto;padding:0 1em}label{display:block;margin:1em 0}input,button{font:inherit;width:100%;box-sizing:border-box;padding:.55em}button{background:#80dfc2;border:0}</style><h1>鱼缸设置</h1><p>只保存在这台鱼缸。留空沿用现有无线网络。保存坐标后，在设备的「天气地点」选择「自定」。</p><form method="post" action="/save"><label>Wi-Fi 名称<input name="ssid" maxlength="32"></label><label>Wi-Fi 密码<input name="password" type="password" maxlength="64"></label><label>天气纬度<input name="lat" type="number" step="any" min="-90" max="90"></label><label>天气经度<input name="lon" type="number" step="any" min="-180" max="180"></label><button>保存到鱼缸</button></form><p id="result"></p><script>document.querySelector('form').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});document.querySelector('#result').textContent=await r.text()}catch{document.querySelector('#result').textContent='连接中断，请重试。'}}</script></html>)HTML";
-esp_err_t show(httpd_req_t* r) {
-    httpd_resp_set_type(r,"text/html; charset=utf-8");
-    return httpd_resp_send(r,page,HTTPD_RESP_USE_STRLEN);
+esp_err_t show(httpd_req_t* req) {
+    httpd_resp_set_type(req,"text/html; charset=utf-8");
+    httpd_resp_set_hdr(req,"Cache-Control","no-store");
+    return httpd_resp_sendstr(req,portalHtml);
 }
-bool parseCoord(const char* txt,double limit,double& out) {
-    if (!txt || !*txt) return false;
-    char* end=nullptr;out=strtod(txt,&end);
-    return end!=txt && !*end && std::isfinite(out) && std::abs(out)<=limit;
+esp_err_t places(httpd_req_t* req) {
+    httpd_resp_set_type(req,"text/plain; charset=utf-8");
+    return httpd_resp_send(req,placeTable,placeTableEnd-placeTable-1);
+}
+esp_err_t settings(httpd_req_t* req) {
+    std::unique_ptr<cJSON,decltype(&cJSON_Delete)> data(cJSON_CreateObject(),cJSON_Delete);
+    {
+        std::lock_guard<std::mutex> lock(guard);
+        const char* name=place.active<cityCount?cities[place.active].name:(place.key[0]?place.key:"自定");
+        if (!data || !cJSON_AddStringToObject(data.get(),"ssid",profile.ssid) ||
+            !cJSON_AddBoolToObject(data.get(),"inherited",inheritedWifi) ||
+            !cJSON_AddBoolToObject(data.get(),"online",hasIP.load()) ||
+            !cJSON_AddStringToObject(data.get(),"place",name))
+            return httpd_resp_send_err(req,HTTPD_500_INTERNAL_SERVER_ERROR,"Storage unavailable");
+    }
+    char body[680];
+    if (!cJSON_PrintPreallocated(data.get(),body,sizeof(body),false))
+        return httpd_resp_send_err(req,HTTPD_500_INTERNAL_SERVER_ERROR,"Settings unavailable");
+    httpd_resp_set_type(req,"application/json; charset=utf-8");
+    httpd_resp_set_hdr(req,"Cache-Control","no-store");
+    return httpd_resp_sendstr(req,body);
 }
 esp_err_t saveNetwork(httpd_req_t* req) {
     char body[640]{},type[48]{};
@@ -94,27 +174,22 @@ esp_err_t saveNetwork(httpd_req_t* req) {
     }
     std::unique_ptr<cJSON,decltype(&cJSON_Delete)> json(cJSON_ParseWithOpts(body,nullptr,true),cJSON_Delete);
     auto field=[&](const char* key){return cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(json.get(),key));};
-    const char* ssid=field("ssid"), *pass=field("password"), *lat=field("lat"), *lon=field("lon");
-    if (!ssid || !pass || !lat || !lon || strlen(ssid)>32 || strlen(pass)>64 || (!*ssid && *pass))
-        return httpd_resp_send_err(req,HTTPD_400_BAD_REQUEST,"Invalid Wi-Fi fields");
-    Profile next;
-    {std::lock_guard<std::mutex> lock(guard);next=profile;}
-    if (*ssid) {strlcpy(next.ssid,ssid,sizeof(next.ssid));strlcpy(next.password,pass,sizeof(next.password));}
-    if (*lat || *lon) {
-        if (!parseCoord(lat,90,next.lat) || !parseCoord(lon,180,next.lon))
-            return httpd_resp_send_err(req,HTTPD_400_BAD_REQUEST,"Invalid coordinates");
-        next.coords=1;
-    }
-    nvs_handle_t h;
-    if (nvs_open("network",NVS_READWRITE,&h)!=ESP_OK) return httpd_resp_send_err(req,HTTPD_500_INTERNAL_SERVER_ERROR,"Storage unavailable");
-    auto err=nvs_set_blob(h,"profile1",&next,sizeof(next));
-    if (err==ESP_OK) err=nvs_commit(h);
-    nvs_close(h);
-    if (err!=ESP_OK) return httpd_resp_send_err(req,HTTPD_500_INTERNAL_SERVER_ERROR,"Save failed");
-    {std::lock_guard<std::mutex> lock(guard); profile=next;status.saved=true;status.custom=next.coords;status.weather={};}
-    ++revision;reload=true;
-    httpd_resp_set_type(req,"text/plain; charset=utf-8");
-    return httpd_resp_sendstr(req,"已保存。可以回到鱼缸。");
+    const char* ssid=field("ssid"), *pass=field("password"), *key=field("place");
+    if (key && cJSON_GetArraySize(json.get())==1) {
+        double lat,lon;
+        if (!lookupPlace(key,lat,lon)) return httpd_resp_send_err(req,HTTPD_400_BAD_REQUEST,"Unknown place");
+        PlaceSelection next{};next.active=customCity;strlcpy(next.key,key,sizeof(next.key));
+        std::lock_guard<std::mutex> lock(guard);
+        if (!writeSetting("place",&next,sizeof(next))) return httpd_resp_send_err(req,HTTPD_500_INTERNAL_SERVER_ERROR,"Save failed");
+        profile.coords=1;profile.lat=lat;profile.lon=lon;status.custom=true;status.saved=true;applySelection(next);
+    } else if (ssid && *ssid && pass && cJSON_GetArraySize(json.get())==2 && strlen(ssid)<=32 && strlen(pass)<=64) {
+        Credentials wifi{};strlcpy(wifi.ssid,ssid,sizeof(wifi.ssid));strlcpy(wifi.password,pass,sizeof(wifi.password));
+        std::lock_guard<std::mutex> lock(guard);
+        if (!writeSetting("wifi_local",&wifi,sizeof(wifi))) return httpd_resp_send_err(req,HTTPD_500_INTERNAL_SERVER_ERROR,"Save failed");
+        strlcpy(profile.ssid,ssid,sizeof(profile.ssid));strlcpy(profile.password,pass,sizeof(profile.password));
+        hasIP=false;inheritedWifi=false;status.saved=true;reload=true;
+    } else return httpd_resp_send_err(req,HTTPD_400_BAD_REQUEST,"Invalid settings");
+    return settings(req);
 }
 bool openSetup(httpd_handle_t& server) {
     wifi_config_t wifi{};
@@ -140,7 +215,10 @@ bool openSetup(httpd_handle_t& server) {
     if (httpd_start(&server,&cfg)!=ESP_OK) return false;
     httpd_uri_t get{};get.uri="/";get.method=HTTP_GET;get.handler=show;
     httpd_uri_t post{};post.uri="/save";post.method=HTTP_POST;post.handler=saveNetwork;
-    if (httpd_register_uri_handler(server,&get)!=ESP_OK || httpd_register_uri_handler(server,&post)!=ESP_OK) {
+    httpd_uri_t state=get;state.uri="/settings";state.handler=settings;
+    httpd_uri_t list=get;list.uri="/places.tsv";list.handler=places;
+    if (httpd_register_uri_handler(server,&get)!=ESP_OK || httpd_register_uri_handler(server,&post)!=ESP_OK ||
+        httpd_register_uri_handler(server,&state)!=ESP_OK || httpd_register_uri_handler(server,&list)!=ESP_OK) {
         httpd_stop(server);server=nullptr;return false;
     }
     std::lock_guard<std::mutex> lock(guard);
@@ -155,7 +233,6 @@ void station() {
     if (esp_wifi_set_config(WIFI_IF_STA,&wifi)==ESP_OK) esp_wifi_connect();
 }
 void network(void*) {
-    readConfig();
     if (esp_netif_init()!=ESP_OK || esp_event_loop_create_default()!=ESP_OK ||
         !esp_netif_create_default_wifi_sta() || !(apNet=esp_netif_create_default_wifi_ap())) {vTaskDelete(nullptr);return;}
     wifi_init_config_t init=WIFI_INIT_CONFIG_DEFAULT();init.nvs_enable=false;
@@ -198,9 +275,12 @@ void network(void*) {
     }
 }
 }
-void startNetwork(int city) {location=city;xTaskCreate(network,"reef-weather",10240,nullptr,3,nullptr);}
+void startNetwork(int city) {readConfig(city);xTaskCreate(network,"reef-weather",10240,nullptr,3,nullptr);}
 void chooseCity(int city) {
-    std::lock_guard<std::mutex> lock(guard);location=city;++revision;status.weather={};
+    std::lock_guard<std::mutex> lock(guard);
+    if (city<0 || city>=cityCount+int(status.custom)) return;
+    auto next=place;next.active=city;
+    if (writeSetting("place",&next,sizeof(next))) applySelection(next);
 }
 void requestSetup(bool active) {setupWanted=active;}
 NetworkView networkView() {std::lock_guard<std::mutex> lock(guard);return status;}

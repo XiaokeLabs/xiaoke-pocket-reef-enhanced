@@ -58,6 +58,7 @@ extern "C" void app_main() {
         auto lower=down.sample(board.action_key_down(2),now,800);
         const auto tankKey=tankKeys.sample(up.stable,down.stable,higher,lower,now);
         const auto net=networkView();
+        tank.state.city=net.city;
         const Climate climate{net.weather,sensorView(),tank.state.lamp};
         auto notice=[&](const char* value){message=value;noticeAt=now;};
         if(ok==Press::Long) {
@@ -88,7 +89,7 @@ extern "C" void app_main() {
             if(ok==Press::Short) {
                 switch(ui.row) {
                 case 0: tank.clean();dirty=true;ui.page=Page::Tank;notice("鱼缸已清理");break;
-                case 1: tank.state.city=(tank.state.city+1)%(cityCount+int(net.custom));chooseCity(tank.state.city);dirty=true;break;
+                case 1: chooseCity((net.city+1)%(cityCount+int(net.custom)));dirty=true;break;
                 case 2: tank.state.lamp=(tank.state.lamp+1)%3;dirty=true;break;
                 case 3: climateReturn=Page::Menu;ui.page=Page::Climate;break;
                 case 4: ui.page=Page::Setup;break;

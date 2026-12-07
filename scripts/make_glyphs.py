@@ -10,6 +10,7 @@ font=ImageFont.truetype(str(font_path),13)
 if font.getname()[0]!='Noto Sans SC':
     raise ValueError('Use the original Noto Sans SC Regular font')
 strings=''.join((ROOT/'main'/file).read_text() for file in ['screen.hpp','environment.hpp','main.cpp'])
+strings += "".join(line.split("\t")[2] for line in (ROOT/"main/weather_places.tsv").read_text().splitlines()[1:])
 points=sorted(set(map(chr,range(32,127)))|set(re.findall(r'[\u3000-\u9fff°·]',strings)))
 lines=['// Noto Sans SC Regular, 13 physical pixels. Source SHA-256 '+hashlib.sha256(font_path.read_bytes()).hexdigest(),
        '#pragma once','#include <cstdint>','#include <iterator>','namespace band {',

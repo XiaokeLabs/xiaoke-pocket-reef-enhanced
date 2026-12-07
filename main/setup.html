@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>鱼缸设置 · 赛博养鱼改进版</title>
+<style>
+:root{color-scheme:light;--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--muted:#565660;--blue:#005fc7;--line:rgb(60 60 67 / 16%);--field:#f6f6fa}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:640px;margin:auto;padding:clamp(28px,7vh,74px) max(18px,env(safe-area-inset-right)) 40px max(18px,env(safe-area-inset-left))}
+header{margin:0 4px 30px}
+header p,h1,h2,p{margin:0}
+header p,.hint{font-size:14px;color:var(--muted)}
+h1{font-size:clamp(32px,5vw,40px);letter-spacing:-.035em;line-height:1.23;margin-top:5px}
+h2{font-size:17px;font-weight:600;margin:0 4px 8px}
+section+section{margin-top:26px}
+.card{border-radius:20px;background:var(--card);border:1px solid var(--line);overflow:hidden;box-shadow:0 2px 7px rgb(27 35 63 / 4%)}
+.row,.edit{padding:16px 18px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px}
+.row>div{min-width:0}
+.value{font-weight:600;font-size:17px;overflow-wrap:anywhere}
+.hint{margin-top:2px}
+button,input{font:inherit}
+button{cursor:pointer;border:0;min-height:44px}
+button:disabled{opacity:.48;cursor:default}
+.link{flex:none;color:var(--blue);background:transparent;padding:0 3px;font-weight:550}
+.edit{border-top:1px solid var(--line)}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:11px;background:var(--field);color:var(--ink);padding:10px 12px;margin:0 0 14px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.primary{padding:10px 18px;border-radius:12px;background:var(--blue);color:white;font-weight:600}
+.actions{display:flex;align-items:center;justify-content:flex-end;gap:18px}
+ul{list-style:none;padding:0;margin:0 0 14px;max-height:260px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px}
+li+li{border-top:1px solid var(--line)}
+li button{padding:9px 12px;display:block;width:100%;background:var(--card);color:var(--ink);text-align:left;line-height:1.35}
+li button:hover,li button[aria-pressed=true]{background:#edf4fc;color:var(--blue)}
+li small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.notice{margin:9px 4px 0;color:var(--muted);font-size:14px}
+.notice:empty{display:none}
+.error{color:#b92724}
+@media(max-width:370px){.row,.edit{padding:14px}.link{font-size:15px}}
+</style>
+</head>
+<body><main>
+<header><p>赛博养鱼改进版</p><h1>鱼缸设置</h1></header>
+<section aria-labelledby="wifi-title"><h2 id="wifi-title">Wi-Fi</h2><div class="card">
+<div class="row"><div><p class="value" id="network">读取中…</p><p class="hint" id="source"></p></div><button type="button" class="link" id="change-wifi" aria-expanded="false" aria-controls="wifi-form" hidden>更换 Wi-Fi</button></div>
+<form class="edit" id="wifi-form" method="post" action="/save" hidden>
+<label for="ssid">网络名称</label><input id="ssid" name="ssid" maxlength="32" autocapitalize="none" spellcheck="false" autocomplete="off" required>
+<label for="pass">Wi-Fi 密码</label><input id="pass" name="password" type="password" maxlength="64" autocomplete="new-password" placeholder="开放网络可留空">
+<div class="actions"><button type="button" class="link" id="cancel-wifi">取消</button><button class="primary">保存 Wi-Fi</button></div></form></div>
+<p class="notice" id="wifi-note" role="status"></p></section>
+<section aria-labelledby="place-title"><h2 id="place-title">天气地点</h2><div class="card">
+<div class="row"><div><p class="value" id="place">读取中…</p><p class="hint" id="region"></p></div><button type="button" class="link" id="change-place" aria-expanded="false" aria-controls="place-form" hidden>选择地点</button></div>
+<form class="edit" id="place-form" method="post" action="/save" hidden>
+<label for="query">搜索城市或区县</label><input id="query" type="search" autocomplete="off" placeholder="例如：珠海、香洲">
+<ul id="hits" aria-label="匹配的地点" hidden></ul><p class="hint" id="matches" role="status"></p>
+<div class="actions"><button type="button" class="link" id="cancel-place">取消</button><button id="apply-place" class="primary" disabled>保存地点</button></div></form></div>
+<p class="notice" id="place-note" role="status"></p></section>
+<p class="notice" id="init-note" role="status"></p><button type="button" class="link" id="retry" hidden>重新读取</button>
+</main><script>
+'use strict';
+const el=id=>document.getElementById(id);
+let settings, catalog, selection, busy=false;
+function note(id,text,error=false){el(id).textContent=text;el(id).classList.toggle('error',error)}
+function form(which,open){
+  el(which+'-form').hidden=!open;
+  el('change-'+which).setAttribute('aria-expanded',String(open));
+}
+function display(s){
+  settings=s;
+  el('network').textContent=s.ssid||'尚未配置 Wi-Fi';
+  el('source').textContent=s.ssid?((s.inherited?'基座已提供':'已在鱼缸保存')+' · '+(s.online?'已连接':'尚未连接')):'连接家中的无线网络以更新天气。';
+  el('change-wifi').hidden=!s.ssid;el('cancel-wifi').hidden=!s.ssid;
+  const names=s.place.split('\t');
+  el('place').textContent=names[names.length-1];el('region').textContent=[...new Set(names.slice(0,-1))].join(' · ');
+  el('change-place').hidden=false;
+}
+async function load(){
+  el('retry').hidden=true;
+  try{const r=await fetch('/settings',{cache:'no-store'});if(!r.ok)throw Error();
+    display(await r.json());form('wifi',!settings.ssid);note('init-note','');
+  }catch{note('init-note','没有读到鱼缸设置，请确认仍连接 ReefBand。',true);el('retry').hidden=false}
+}
+el('retry').onclick=load;
+el('change-wifi').onclick=()=>{form('wifi',true);note('wifi-note','');el('ssid').focus()};
+el('cancel-wifi').onclick=()=>{el('wifi-form').reset();form('wifi',false);el('change-wifi').focus()};
+async function save(data){
+  const r=await fetch('/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  if(!r.ok)throw Error(await r.text());return r.json();
+}
+el('wifi-form').onsubmit=async e=>{
+  e.preventDefault();if(busy)return;
+  const encoded=new TextEncoder();
+  if(encoded.encode(el('ssid').value).length>32||encoded.encode(el('pass').value).length>64){note('wifi-note','网络名称最多 32 字节，密码最多 64 字节。',true);return}
+  busy=true;
+  try{display(await save({ssid:el('ssid').value,password:el('pass').value}));el('wifi-form').reset();form('wifi',false);note('wifi-note','Wi-Fi 已保存，鱼缸正在连接。')}
+  catch{note('wifi-note','Wi-Fi 保存失败，请检查连接并重试。',true)}finally{busy=false}
+};
+async function places(){
+  if(!catalog){
+    const r=await fetch('/places.tsv');if(!r.ok)throw Error();
+    catalog=(await r.text()).trimEnd().split('\n').slice(1).map(line=>line.split('\t').slice(0,3));
+  }
+  return catalog;
+}
+function results(){
+  const hits=el('hits');hits.replaceChildren();selection=null;el('apply-place').disabled=true;
+  const tokens=el('query').value.trim().split(/\s+/).filter(Boolean);
+  const entries=catalog||[];
+  // Exact district names come first, followed by matching cities and provinces.
+  const found=entries.filter(parts=>tokens.every(t=>parts.join('').includes(t)));
+  if(tokens.length)found.sort((a,b)=>rank(a)-rank(b));
+  function rank(parts){return parts[2]===tokens[tokens.length-1]?0:parts[2].includes(tokens[tokens.length-1])?1:2}
+  const limit=30;
+  for(const parts of found.slice(0,limit)){
+    const button=document.createElement('button');button.type='button';button.setAttribute('aria-pressed','false');
+    button.append(document.createTextNode(parts[2]));
+    const area=document.createElement('small');area.textContent=[...new Set(parts.slice(0,2))].join(' · ');button.append(area);
+    button.onclick=()=>{const prev=hits.querySelector('[aria-pressed=true]');if(prev)prev.setAttribute('aria-pressed','false');button.setAttribute('aria-pressed','true');selection=parts.join('\t');el('apply-place').disabled=false};
+    const li=document.createElement('li');li.append(button);hits.append(li);
+  }
+  hits.hidden=!found.length;hits.scrollTop=0;
+  el('matches').textContent=!found.length?'没有匹配地点，可试试城市名或区县名。':found.length>limit?'显示前 30 项，可输入更具体的地点。':'';
+}
+el('change-place').onclick=async()=>{
+  form('place',true);note('place-note','');el('query').value='';el('query').focus();el('matches').textContent='正在读取地址清单…';
+  try{await places();results()}catch{el('matches').textContent='地址清单读取失败，请重新选择地点。'}
+};
+el('query').oninput=()=>{if(catalog)results()};
+el('cancel-place').onclick=()=>{form('place',false);el('change-place').focus()};
+el('place-form').onsubmit=async e=>{
+  e.preventDefault();if(!selection||busy)return;busy=true;
+  try{display(await save({place:selection}));form('place',false);note('place-note','天气地点已更新。')}
+  catch{note('place-note','地点保存失败，请检查连接并重试。',true)}finally{busy=false}
+};
+load();
+</script></body></html>
