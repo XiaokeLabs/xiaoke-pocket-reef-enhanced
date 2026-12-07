@@ -27,6 +27,8 @@ def main():
                         'tests/acceptance.cpp',stage/'json.o','-o',stage/'replay'],cwd=ROOT,check=True)
         subprocess.run([stage/'replay',stage,*([args.forecast.resolve()] if args.forecast else [])],cwd=ROOT,check=True)
         assert data.count((stage/'atlas.bin').read_bytes())==1
+        # The former fixed-score preview is obsolete for this firmware version.
+        (out/'band-03.png').unlink(missing_ok=True)
         for p in sorted(stage.glob('*.ppm')):
             if p.name.startswith(('swim-','wind-')):continue
             if p.name.startswith('band-') and p.stem!='band-32':continue
