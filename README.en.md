@@ -4,6 +4,31 @@ A standalone aquarium for the four-key ESP32-S3 ST7789 board. The 32-pixel sky s
 
 The first build targets `bread-compact-wifi-s3cam-st7789-240x240-4key` (16 MiB, octal PSRAM), with a native 240×240 framebuffer, 13 px Chinese glyphs and maximum board backlight. The app code is `xiaoke-reef-band`.
 
+## Firmware editions and installation
+
+The **Hub 1.0.7 BIN** is the community edition with SpongeBob, Patrick and Squidward as its performers. The **public community source** builds the original lanternfish, hermit crab and seahorse. Both editions use the same aquarium, Wi-Fi setup and weather location picker. [Hub app](https://xiaoke.click/community/apps/1/xiaoke-reef-band/) · [Community source](https://github.com/XiaokeLabs/xiaoke-pocket-reef-enhanced)
+
+**To keep XiaoKe Core and other installed apps, install the aquarium from the Core app store or use the Core local installer with the matching BIN and install manifest.** Direct flashing overwrites the bootloader, partition table and Core firmware. It clears NVS within the image range, including Core Wi-Fi settings. Existing apps and saves will no longer be accessible through the original Core installation.
+
+### Flash directly to a four-key board
+
+1. Confirm the board code is `bread-compact-wifi-s3cam-st7789-240x240-4key` (ESP32-S3 N16R8, 240×240 ST7789). Download the 1.0.7 App BIN for that board from the Hub, or build the community edition and use `dist/bread-compact-wifi-s3cam-st7789-240x240-4key/xiaoke-reef-band.bin`. Both are merged images containing the bootloader, partition table and aquarium application.
+2. Connect a USB data cable to the board's **TTL** USB-C port. Activate the ESP-IDF Python environment and open a terminal in the BIN directory. Replace `PORT` with your serial port (for example, `COM5` or `/dev/cu.usbserial-XXXX`) and use the actual downloaded filename.
+3. **Write the entire BIN at `0x0`.** The application starts at `0x10000` inside that image. In a graphical flasher, add one BIN and set its start address to `0x0`.
+
+   ```sh
+   python -m esptool --chip esp32s3 --port PORT write-flash 0x0 xiaoke-reef-band.bin
+   ```
+
+4. Release the buttons after writing. If the board stays in download mode, tap **RST**. It boots directly into the aquarium and can run offline.
+
+### Set up Wi-Fi and local weather after flashing
+
+1. Hold Up and Down together for about 0.8 seconds. Choose **手机配网** (phone setup), press Center to enter, then press Center again to start the hotspot.
+2. Join **ReefBand** on a phone or computer with the temporary password shown on the aquarium screen. Stay connected and open **`http://192.168.4.1/`**.
+3. Enter the name and password of your **2.4 GHz Wi-Fi** network and select **保存 Wi-Fi**. If a network is already configured, select **更换 Wi-Fi** to edit it. The aquarium keeps running while it attempts to connect. Its setup hotspot closes about 12 seconds after saving Wi-Fi.
+4. Under **天气地点**, search for a city or district, select a result and choose **保存地点**. You can save the location before saving Wi-Fi, or reopen the hotspot from the menu later.
+
 ## Four-key breadboard wiring
 
 Use the GOOUUU ESP32-S3-CAM N16R8 (16 MiB flash, 8 MiB octal PSRAM) with its OV2640 and a non-touch 240×240 SPI ST7789. Disconnect power before wiring. Power the display, microphone and amplifier from 3V3 and use a common ground.
@@ -23,7 +48,7 @@ For serial installation of Core or startup logs, use the USB-C port marked **TTL
 
 The enhanced edition uses a prism palette with saturated tropical fish, small bright rim highlights and dark water. The original edition is the separate `xiaoke-pocket-reef` application.
 
-Up opens the environment view, center feeds the fish and down switches toys. Hold up or down to raise or lower the tank volume. Hold both together for 0.8 seconds to enter or leave the care menu. Up and down select a row, center acts. Hold center for three seconds, then release to save and return to Core. Use the care menu to clean waste, change city or fallback lighting, see the sensor readings, or open phone setup.
+Up opens the environment view, center feeds the fish and down switches toys. Hold up or down to raise or lower the tank volume. Hold both together for 0.8 seconds to enter or leave the care menu. Up and down select a row, center acts. Hold center for three seconds, then release to save. A Core installation returns to Core, and a directly flashed board restarts the aquarium. Use the care menu to clean waste, change city or fallback lighting, see the sensor readings, or open phone setup.
 
 Fish need food, light, and a suitable temperature to grow. Two healthy, mature fish can lay eggs in a clean tank. An egg takes 75 suitable lit seconds to hatch, with a total capacity of eight fish and eggs. Persistent air temperature below 10°C or above 34°C drains health. Unknown temperature suspends thermal damage. The game pauses when powered off. Press feed to restock an empty tank. A private 24 KiB NVS partition holds checkpoints and configuration.
 
