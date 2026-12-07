@@ -4,6 +4,7 @@
 #include "esp_event.h"
 #include "esp_http_client.h"
 #include "esp_http_server.h"
+#include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_netif_sntp.h"
 #include "esp_random.h"
@@ -27,6 +28,7 @@ std::mutex guard;
 std::atomic<int> location{0};
 std::atomic<unsigned> revision{0};
 std::atomic<bool> hasIP{false}, setupWanted{false}, reload{false};
+std::atomic<unsigned> apStarts{0};
 esp_netif_t* apNet=nullptr;
 struct ifreq apInterface{};
 int64_t seconds() {return esp_timer_get_time()/1000000;}
@@ -46,6 +48,7 @@ void readConfig() {
     profile=p;status.custom=p.coords;
 }
 void event(void*,esp_event_base_t base,int32_t id,void*) {
+    if (base==WIFI_EVENT && id==WIFI_EVENT_AP_START) ++apStarts;
     if (base==IP_EVENT && id==IP_EVENT_STA_GOT_IP) hasIP=true;
     if ((base==WIFI_EVENT && id==WIFI_EVENT_STA_DISCONNECTED) ||
         (base==IP_EVENT && id==IP_EVENT_STA_LOST_IP)) hasIP=false;
@@ -119,8 +122,20 @@ bool openSetup(httpd_handle_t& server) {
     wifi.ap.authmode=WIFI_AUTH_WPA2_PSK;
     char password[12];snprintf(password,sizeof(password),"%010lu",(unsigned long)esp_random());
     memcpy(wifi.ap.password,password,10);
+    const unsigned previousStart=apStarts.load();
     if (esp_wifi_set_mode(WIFI_MODE_APSTA)!=ESP_OK || esp_wifi_set_config(WIFI_IF_AP,&wifi)!=ESP_OK) return false;
-    if(esp_netif_get_netif_impl_name(apNet,apInterface.ifr_name)!=ESP_OK) return false;
+    // Before the AP is registered, its zero-initialized index can resolve to lo0.
+    const int64_t deadline=esp_timer_get_time()+5000000;
+    while (apStarts.load()==previousStart || !esp_netif_is_netif_up(apNet)) {
+        if (!setupWanted) return false;
+        if (esp_timer_get_time()>=deadline) {
+            ESP_LOGW("reef-setup","AP interface did not become ready");
+            return false;
+        }
+        vTaskDelay(pdMS_TO_TICKS(20));
+    }
+    apInterface={};
+    if (esp_netif_get_netif_impl_name(apNet,apInterface.ifr_name)!=ESP_OK || !apInterface.ifr_name[0]) return false;
     httpd_config_t cfg=HTTPD_DEFAULT_CONFIG();cfg.stack_size=6144;cfg.if_name=&apInterface;
     if (httpd_start(&server,&cfg)!=ESP_OK) return false;
     httpd_uri_t get{};get.uri="/";get.method=HTTP_GET;get.handler=show;
