@@ -30,8 +30,12 @@ def main():
     validate_partition_table(table.read_bytes(),csv.decode())
     args.out.mkdir(parents=True,exist_ok=True)
     merged = args.out/(APP+'.bin')
-    subprocess.run(['esptool','--chip','esp32s3','merge-bin','-o',str(merged),'--flash-size','16MB',
-                    '0x0',str(args.build/'bootloader/bootloader.bin'),'0x8000',str(table),'0x10000',str(binary)],check=True)
+    flash_files = json.loads((args.build/'flasher_args.json').read_text())['flash_files']
+    segments = []
+    for offset, name in sorted(flash_files.items(), key=lambda entry: int(entry[0], 0)):
+        segments.extend([offset, str(args.build/name)])
+    subprocess.run(['esptool', '--chip', profile['target'], 'merge-bin', '-o', str(merged),
+                    '--flash-size', f"{profile['flash_mb']}MB", *segments], check=True)
     data = merged.read_bytes()
     assert data[0x10000:] == raw and data[0x8000:0x8000+len(table.read_bytes())] == table.read_bytes()
     sha = lambda value: hashlib.sha256(value).hexdigest()

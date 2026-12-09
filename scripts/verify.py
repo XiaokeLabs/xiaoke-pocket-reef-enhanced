@@ -2,20 +2,49 @@
 import argparse, hashlib, json, shutil, subprocess, tempfile, wave
 from pathlib import Path
 from PIL import Image
+from app_contract import check_image_digest, check_image_identity, load_base_profile
+from artifact_contract import validate_image
 ROOT=Path(__file__).resolve().parents[1]
-BOARD='bread-compact-wifi-s3cam-st7789-240x240-4key'
 def sha(file):
     return hashlib.sha256(file.read_bytes()).hexdigest()
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--forecast',type=Path)
+    parser.add_argument('--build-dir', type=Path, help='Build directory used by scripts/build_board.py')
+    boards = sorted(path.parent.name for path in (ROOT/'main/boards').glob('*/board.json'))
+    parser.add_argument('--board', choices=boards, required=len(boards) != 1,
+                        default=boards[0] if len(boards) == 1 else None)
     args=parser.parse_args()
-    package=ROOT/'dist'/BOARD
+    board = args.board
+    package=ROOT/'dist'/board
     manifest=json.loads((package/'app.json').read_text())
-    binary=package/'xiaoke-reef-band.bin'
-    assert sha(binary)==manifest['sha256']
-    data=binary.read_bytes();desc=manifest['install']['app']
-    assert hashlib.sha256(data[desc['source_offset']:]).hexdigest()==desc['sha256']
+    if manifest['supported_boards'] != [board]:
+        raise ValueError(f'{package}: package board differs from the selected adapter')
+    profile = load_base_profile(ROOT, board)
+    data = (package/'xiaoke-reef-band.bin').read_bytes()
+    if len(data) != manifest['size'] or hashlib.sha256(data).hexdigest() != manifest['sha256']:
+        raise ValueError(f'{package}: package size or digest differs from the manifest')
+    desc = manifest['install']['app']
+    start, size = desc['source_offset'], desc['image_size']
+    if start < 0 or size <= 0 or start + size != len(data):
+        raise ValueError(f'{package}: application section size differs from the merged image')
+    raw = data[start:start + size]
+    if hashlib.sha256(raw).hexdigest() != desc['sha256']:
+        raise ValueError(f'{package}: application digest differs from the manifest')
+    version, _ = validate_image(raw, profile['target'], desc['partition_size'])
+    check_image_digest(raw)
+    identity = check_image_identity(raw, profile, 'xiaoke-reef-band')
+    if (manifest['build_identity'] != identity or manifest['id'] != identity['app']
+            or manifest['target'] != identity['target'] or manifest['version'] != version):
+        raise ValueError(f'{package}: manifest differs from the compiled firmware identity')
+    build = args.build_dir or ROOT/'build/idf-6.1'/board
+    if args.build_dir is None and not build.exists():
+        print('Package verified. Build this checkout to generate previews for the matching firmware.')
+        return
+    project = json.loads((build/'project_description.json').read_text())
+    if (Path(project['project_path']).resolve() != ROOT.resolve()
+            or (build/project['app_bin']).read_bytes() != raw):
+        raise ValueError('The package does not match the firmware built from this checkout')
     song=ROOT/'main/tide_song.pcm'
     assert song.read_bytes() not in data
     assert len(song.read_bytes())==32*3840*2
@@ -59,7 +88,7 @@ def main():
               'music_input':'local 16 kHz mono PCM; music fixture, changing melody, silence, restart and speaker echo',
               'concert_audio':'silent while performing at all six volume settings',
               'tank_audio':'0..5; default 2; previous level resumes on exit',
-              'app':manifest['id'],'board':BOARD,'version':manifest['version'],'sha256':manifest['sha256'],
+              'app':manifest['id'],'board':board,'version':manifest['version'],'sha256':manifest['sha256'],
               'native_dimensions':[240,240],'language':'zh-CN','theme':'dark','physical_board_tested':False,
               'direct_forecast_parsed':bool(args.forecast),'render_and_runtime_sources':{str(p.relative_to(ROOT)):sha(p) for p in sources},
               'previews':{p.name:sha(p) for p in sorted(out.glob('*')) if p.suffix in ('.gif','.wav','.png','.mp4')}}
