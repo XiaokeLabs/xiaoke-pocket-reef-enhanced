@@ -6,18 +6,18 @@ The first build targets `bread-compact-wifi-s3cam-st7789-240x240-4key` (16 MiB, 
 
 ## Firmware editions and installation
 
-The **Hub 1.0.7 BIN** is the community edition with SpongeBob, Patrick and Squidward as its performers. The **public community source** builds the original lanternfish, hermit crab and seahorse. Both editions use the same aquarium, Wi-Fi setup and weather location picker. [Hub app](https://xiaoke.click/community/apps/1/xiaoke-reef-band/) · [Community source](https://github.com/XiaokeLabs/xiaoke-pocket-reef-enhanced)
+The community edition features a lanternfish, a hermit crab and a seahorse. Build 1.0.8 once and use the same installation package for standalone flashing and launcher installation.
 
-**To keep XiaoKe Core and other installed apps, install the aquarium from the Core app store or use the Core local installer with the matching BIN and install manifest.** Direct flashing overwrites the bootloader, partition table and Core firmware. It clears NVS within the image range, including Core Wi-Fi settings. Existing apps and saves will no longer be accessible through the original Core installation.
+**To keep the launcher and other installed firmware, use the launcher store or select the installation package and manifest in the local installer.** Standalone flashing erases the launcher, installed firmware and device settings.
 
 ### Flash directly to a four-key board
 
-1. Confirm the board code is `bread-compact-wifi-s3cam-st7789-240x240-4key` (ESP32-S3 N16R8, 240×240 ST7789). Download the 1.0.7 App BIN for that board from the Hub, or build the community edition and use `dist/bread-compact-wifi-s3cam-st7789-240x240-4key/xiaoke-reef-band.bin`. Both are merged images containing the bootloader, partition table and aquarium application.
+1. Confirm the board code is `bread-compact-wifi-s3cam-st7789-240x240-4key` (ESP32-S3 N16R8, 240×240 ST7789). Use the 1.0.8 installation package for that board. If you build it yourself, use `dist/bread-compact-wifi-s3cam-st7789-240x240-4key/xiaoke-reef-band.bin`.
 2. Connect a USB data cable to the board's **TTL** USB-C port. Activate the ESP-IDF Python environment and open a terminal in the BIN directory. Replace `PORT` with your serial port (for example, `COM5` or `/dev/cu.usbserial-XXXX`) and use the actual downloaded filename.
-3. **Write the entire BIN at `0x0`.** The application starts at `0x10000` inside that image. In a graphical flasher, add one BIN and set its start address to `0x0`.
+3. **Erase the entire flash and write the package at `0x0`.** In a graphical flasher, choose the full flash erase and set the package's start address to `0x0`.
 
    ```sh
-   python -m esptool --chip esp32s3 --port PORT write-flash 0x0 xiaoke-reef-band.bin
+   python -m esptool --chip esp32s3 --port PORT write-flash --erase-all 0x0 xiaoke-reef-band.bin
    ```
 
 4. Release the buttons after writing. If the board stays in download mode, tap **RST**. It boots directly into the aquarium and can run offline.
@@ -68,6 +68,6 @@ Wind, gusts and wind direction shape the surface, drifting food and bubbles, ben
 
 ## Build and replay
 
-Activate the ESP-IDF 6.1.0 Python environment at the commit in `scripts/sdk-lock.json`. Run `python scripts/build_board.py bread-compact-wifi-s3cam-st7789-240x240-4key`, then `python3 scripts/verify.py` with Pillow and a C/C++17 compiler. FFmpeg enables the optional audiovisual preview. Pass `--forecast response.json` for a live-response parser check. Use the merged application BIN under `dist/<board>/` with the Core local installer. The local acceptance suite renders native frames, verifies the packaged image and exercises reproduction, waste, thermal stress, light-source priority, weather and key timing.
+Activate the ESP-IDF 6.1.0 Python environment at the commit in `scripts/sdk-lock.json`. Run `python scripts/build_board.py bread-compact-wifi-s3cam-st7789-240x240-4key`, then `python3 scripts/verify.py` with Pillow and a C/C++17 compiler. FFmpeg enables the optional audiovisual preview. Pass `--forecast response.json` for a live-response parser check. Use the same `dist/<board>/xiaoke-reef-band.bin` for standalone flashing and the launcher local installer. The local acceptance suite renders native frames, verifies the packaged image and exercises reproduction, waste, thermal stress, light-source priority, weather and key timing.
 
 [中文说明](README.md) · [Attribution](THIRD_PARTY.md)

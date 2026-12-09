@@ -8,18 +8,18 @@
 
 ## 固件版本与安装方式
 
-Hub 上的 **1.0.7 BIN** 基于社区版，将乐队换成海绵宝宝、派大星和章鱼哥。公开分享的 **社区源码** 包含灯笼鱼、寄居蟹和海马，自己编译后看到的就是这三个原创角色。两版的养鱼玩法、配网和天气地点选择相同。[Hub 应用详情](https://xiaoke.click/community/apps/1/xiaoke-reef-band/) · [社区源码](https://github.com/XiaokeLabs/xiaoke-pocket-reef-enhanced)
+社区版的乐队由灯笼鱼、寄居蟹和海马组成。自行构建 1.0.8 后，同一个安装包可用于独立刷机和启动器安装。
 
-**要保留小壳基座和其他应用，请在基座应用商店安装鱼缸，或用基座的本地安装页选择配套的 BIN 和安装清单。** 以下直刷步骤会覆盖原引导程序、分区表和基座固件，并清空鱼缸镜像覆盖范围内的 NVS（包括原基座的 Wi-Fi 设置）。原有应用和存档将无法通过原基座访问。
+**要保留启动器和其他固件，请在启动器商店安装鱼缸，或在「本地安装」选择安装包和安装清单。** 独立刷机会清除设备上的启动器、固件和设置。
 
 ### 不用基座，直接烧录到四键板
 
-1. 确认板型为 `bread-compact-wifi-s3cam-st7789-240x240-4key`（ESP32-S3 N16R8、240×240 ST7789）。在 Hub 应用详情中下载这个板型的 1.0.7 App BIN。自己编译社区版时，取 `dist/bread-compact-wifi-s3cam-st7789-240x240-4key/xiaoke-reef-band.bin`。两者都是包含引导程序、分区表和鱼缸应用的合并镜像。
+1. 确认板型为 `bread-compact-wifi-s3cam-st7789-240x240-4key`（ESP32-S3 N16R8、240×240 ST7789）。使用该板型的 1.0.8 安装包。自行构建后，取 `dist/bread-compact-wifi-s3cam-st7789-240x240-4key/xiaoke-reef-band.bin`。
 2. 用 USB 数据线连接板上标有 **TTL** 的 USB-C 口。激活 ESP-IDF 的 Python 环境，进入 BIN 所在目录。把下面的 `PORT` 换成实际串口（例如 Windows 的 `COM5` 或 macOS 的 `/dev/cu.usbserial-XXXX`），文件名换成下载的实际名称。
-3. **把整个 BIN 烧到 `0x0`。** `0x10000` 是鱼缸应用在整包内部的位置。使用图形烧录工具时，也只添加这一个 BIN，起始地址填 `0x0`。
+3. **擦除整片 Flash，将安装包写入 `0x0`。** 图形工具选择整片擦除，添加安装包并填入起始地址 `0x0`。
 
    ```sh
-   python -m esptool --chip esp32s3 --port PORT write-flash 0x0 xiaoke-reef-band.bin
+   python -m esptool --chip esp32s3 --port PORT write-flash --erase-all 0x0 xiaoke-reef-band.bin
    ```
 
 4. 烧录完成后松开按键，若板子还在下载模式，短按 **RST**。开机直接进入鱼缸，可以离线养鱼。
@@ -122,6 +122,6 @@ python scripts/build_board.py bread-compact-wifi-s3cam-st7789-240x240-4key
 python3 scripts/verify.py
 ```
 
-验证脚本使用 C/C++17 编译器和 Pillow，有 FFmpeg 时导出无声乐队预览和带鱼缸音效的天气预览。可用 `--forecast <响应.json>` 让固件解析器校验真实的 Open-Meteo 应答。设备安装使用 `dist/<板型>/xiaoke-reef-band.bin`，是供基座「本地安装」使用的合并 App BIN。配套目录包含清单、源分区表及 240×240 原生预览。可在激活的构建环境之外用 Pillow 重生成字形；曲谱生成器仅用 Python 标准库。
+验证脚本使用 C/C++17 编译器和 Pillow，有 FFmpeg 时导出无声乐队预览和带鱼缸音效的天气预览。可用 `--forecast <响应.json>` 让固件解析器校验真实的 Open-Meteo 应答。独立刷机和启动器「本地安装」共用 `dist/<板型>/xiaoke-reef-band.bin`。目录还包含安装清单、源分区表及 240×240 原生预览。可在激活的构建环境之外用 Pillow 重生成字形；曲谱生成器仅用 Python 标准库。
 
 [English](README.en.md) · [来源和许可](THIRD_PARTY.md)
