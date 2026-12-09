@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "core_catalog_sha256": "dd2999df8bcf4cdc6b554c8c5782a904ad9797e2a34261f369c5b0e5beb6b8f7",
+  "core_catalog_sha256": "21143fdef522b9a59fc2194be0e273a50dcb75086d2b33fbdcf6f9c3d198e246",
   "protocol_version": 2,
   "sdk_commit": "9a97f6c54ec638111ce55cd36581b3c192f15207",
   "upstream_commit": "a78ca19d5bc9a12ee0853b9f509530276d36aa03",

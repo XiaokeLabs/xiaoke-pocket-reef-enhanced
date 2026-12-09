@@ -44,7 +44,7 @@ def load_base_profile(app_root, name, catalog_path=None):
     data = path.read_bytes()
     if hashlib.sha256(data).hexdigest() != declaration['core_catalog_sha256']:
         raise ValueError('Core catalog export is stale or modified; synchronize it from Core')
-    core = Path(os.environ.get('XIAOKE_CORE_ROOT', root.parent/'xiaoke-esp32-core'))
+    core = Path(os.environ.get('XIAOKE_CORE_ROOT', root.parent/'xiaoke-esp32-launcher'))
     if core.is_dir():
         if (core/'catalog/base-boards.json').read_bytes() != data:
             raise ValueError('App catalog differs from the current Core catalog')
