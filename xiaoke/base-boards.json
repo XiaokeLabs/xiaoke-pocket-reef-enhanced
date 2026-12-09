@@ -2989,7 +2989,7 @@
       "network": "wifi",
       "base_adapter": "waveshare/esp32-s3-rgb-matrix",
       "status": "implemented",
-      "flash_mb": 32,
+      "flash_mb": 16,
       "psram": "oct",
       "hardware_verified": false,
       "exit_gpio": 0,
