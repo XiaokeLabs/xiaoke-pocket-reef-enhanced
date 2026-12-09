@@ -122,6 +122,6 @@ python scripts/build_board.py bread-compact-wifi-s3cam-st7789-240x240-4key
 python3 scripts/verify.py
 ```
 
-验证脚本使用 C/C++17 编译器和 Pillow，有 FFmpeg 时导出无声乐队预览和带鱼缸音效的天气预览。可用 `--forecast <响应.json>` 让固件解析器校验真实的 Open-Meteo 应答。独立刷机和启动器「本地安装」共用 `dist/<板型>/xiaoke-reef-band.bin`。目录还包含安装清单、源分区表及 240×240 原生预览。可在激活的构建环境之外用 Pillow 重生成字形；曲谱生成器仅用 Python 标准库。
+验证脚本核对安装包与当前源码构建出的程序段后生成预览。自定义构建目录时，给验证脚本传入相同的 `--build-dir`。只有安装包时可单独校验文件。回放使用 C/C++17 编译器和 Pillow，有 FFmpeg 时导出无声乐队预览和带鱼缸音效的天气预览。可用 `--forecast <响应.json>` 让固件解析器校验真实的 Open-Meteo 应答。独立刷机和启动器「本地安装」共用 `dist/<板型>/xiaoke-reef-band.bin`。目录还包含安装清单、源分区表及 240×240 原生预览。可在激活的构建环境之外用 Pillow 重生成字形；曲谱生成器仅用 Python 标准库。
 
 [English](README.en.md) · [来源和许可](THIRD_PARTY.md)
