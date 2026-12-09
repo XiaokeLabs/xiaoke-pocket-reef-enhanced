@@ -11,7 +11,5 @@ public:
                  int h = height, int stride = width);
     bool touches(GameTouch *, size_t capacity, size_t &count);
     bool boot_down() const;
-#if REEF_BUTTON_PANEL
     bool action_key_down(int action) const;
-#endif
 };

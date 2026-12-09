@@ -39,7 +39,9 @@ extern "C" void app_main() {
     using namespace band;
     ESP_LOGI("reef-band","%s",xiaoke_build_identity());
     GameBoard board;
-    auto* pixels=static_cast<uint16_t*>(heap_caps_malloc(240*240*sizeof(uint16_t),MALLOC_CAP_SPIRAM));
+    static_assert(GameBoard::width == reef::W && GameBoard::height == reef::H,
+                  "The board adapter must present the game's native canvas");
+    auto* pixels=static_cast<uint16_t*>(heap_caps_malloc(reef::W*reef::H*sizeof(uint16_t),MALLOC_CAP_SPIRAM));
     if(!pixels || !board.initialize()) {heap_caps_free(pixels);ESP_LOGE("reef-band","Display initialization failed");return;}
     Tank tank;
     Progress store;
