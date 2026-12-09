@@ -1,4 +1,5 @@
 #include "environment.hpp"
+#include "board_wiring.hpp"
 #include "camera_light.hpp"
 #include "esp_camera.h"
 #include "esp_timer.h"
@@ -17,12 +18,7 @@ bool add(i2c_master_bus_handle_t bus, uint8_t address, i2c_master_dev_handle_t* 
 }
 bool startMeter() {
     camera_config_t cfg{};
-    cfg.pin_pwdn=-1;cfg.pin_reset=-1;cfg.pin_xclk=15;
-    cfg.pin_sccb_sda=-1;cfg.pin_sccb_scl=-1;cfg.sccb_i2c_port=I2C_NUM_0;
-    cfg.pin_d0=11;cfg.pin_d1=9;cfg.pin_d2=8;cfg.pin_d3=10;
-    cfg.pin_d4=12;cfg.pin_d5=18;cfg.pin_d6=17;cfg.pin_d7=16;
-    cfg.pin_vsync=6;cfg.pin_href=7;cfg.pin_pclk=13;
-    cfg.xclk_freq_hz=10000000;cfg.ledc_timer=LEDC_TIMER_0;cfg.ledc_channel=LEDC_CHANNEL_0;
+    board_wiring::configureCamera(cfg);
     cfg.pixel_format=PIXFORMAT_GRAYSCALE;cfg.frame_size=FRAMESIZE_96X96;
     cfg.fb_count=1;cfg.fb_location=CAMERA_FB_IN_PSRAM;cfg.grab_mode=CAMERA_GRAB_WHEN_EMPTY;
     if(esp_camera_init(&cfg)!=ESP_OK) return false;
@@ -42,9 +38,10 @@ int sampleMeter(int& bias) {
     esp_camera_fb_return(frame);return level;
 }
 void measure(void*) {
-    // SCCB and optional temperature/light probes share the four-key board's bus.
     i2c_master_bus_config_t cfg{};
-    cfg.i2c_port=I2C_NUM_0; cfg.sda_io_num=GPIO_NUM_4; cfg.scl_io_num=GPIO_NUM_5;
+    cfg.i2c_port = board_wiring::sensor_bus;
+    cfg.sda_io_num = board_wiring::sensor_sda;
+    cfg.scl_io_num = board_wiring::sensor_scl;
     cfg.clk_source=I2C_CLK_SRC_DEFAULT; cfg.glitch_ignore_cnt=7; cfg.flags.enable_internal_pullup=true;
     i2c_master_bus_handle_t bus{};
     if (i2c_new_master_bus(&cfg,&bus)!=ESP_OK) {vTaskDelete(nullptr);return;}

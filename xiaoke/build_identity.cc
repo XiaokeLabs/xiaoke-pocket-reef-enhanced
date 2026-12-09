@@ -8,7 +8,7 @@
 #error "App ID is required"
 #endif
 #ifndef XIAOKE_EXIT_GPIO
-#define XIAOKE_EXIT_GPIO 0
+#error "The selected board must declare its exit GPIO"
 #endif
 #define XIAOKE_STRING_(value) #value
 #define XIAOKE_STRING(value) XIAOKE_STRING_(value)

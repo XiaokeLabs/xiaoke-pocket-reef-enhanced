@@ -1,4 +1,5 @@
 #include "environment.hpp"
+#include "board_wiring.hpp"
 #include "rhythm.hpp"
 #include "driver/i2s_std.h"
 #include "freertos/FreeRTOS.h"
@@ -40,8 +41,7 @@ void audioTask(void*) {
     i2s_std_config_t format{};
     format.clk_cfg=I2S_STD_CLK_DEFAULT_CONFIG(16000);
     format.slot_cfg=I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_32BIT,I2S_SLOT_MODE_STEREO);
-    format.gpio_cfg.mclk=I2S_GPIO_UNUSED;format.gpio_cfg.bclk=GPIO_NUM_2;format.gpio_cfg.ws=GPIO_NUM_1;
-    format.gpio_cfg.din=GPIO_NUM_42;format.gpio_cfg.dout=GPIO_NUM_41;
+    board_wiring::configureAudio(format.gpio_cfg);
     for(;;) {
         i2s_chan_handle_t rx=nullptr,tx=nullptr;
         if(i2s_new_channel(&channel,&tx,&rx)==ESP_OK &&

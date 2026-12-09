@@ -6,7 +6,7 @@
 #include <cstdint>
 
 namespace reef {
-inline int W = 240;
+constexpr int W = 240;
 constexpr int H = 240;
 constexpr uint16_t rgb(uint8_t r, uint8_t g, uint8_t b) {
     return ((r & 248) << 8) | ((g & 252) << 3) | (b >> 3);
