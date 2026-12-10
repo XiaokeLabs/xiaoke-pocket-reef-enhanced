@@ -13,5 +13,24 @@
   ],
   "input": "four-button",
   "exit_gpio": 0,
-  "hardware_verified": false
+  "hardware_verified": false,
+  "chip_revision": {
+    "minimum": 0,
+    "maximum": 99,
+    "sdkconfig": [
+      "CONFIG_ESP32S3_REV_MIN_0=y"
+    ]
+  },
+  "display_profile": {
+    "driver": "st7789",
+    "class_override": "medium",
+    "width": 240,
+    "height": 240,
+    "orientation": "native",
+    "user_view_rotation_degrees": 180,
+    "orientation_verified": false,
+    "safe_inset_px": 0,
+    "rotation_degrees": 180
+  },
+  "launcher_factory_size": 1835008
 }

@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Build and identify an application BIN for one exact XiaoKe board."""
 import argparse
-import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
 
-from app_contract import check_config, check_port, load_base_profile
+from app_contract import check_config, load_base_profile
 from sdk import verify_sdk
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,9 +22,7 @@ def main():
     if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", args.board):
         parser.error("Invalid board code")
     try:
-        port = json.loads((ROOT / "main/boards" / args.board / "board.json").read_text())
         profile = load_base_profile(ROOT, args.board)
-        check_port(port, profile)
     except (OSError, KeyError, ValueError) as error:
         parser.error(str(error))
     sdk = os.environ.get("IDF_PATH")
@@ -44,8 +41,8 @@ def main():
             (output / "sdkconfig").unlink(missing_ok=True)
     command = [
         sys.executable, str(Path(sdk) / "tools/idf.py"), "-B", str(output),
-        "-DIDF_TARGET=" + port["target"], "-DXIAOKE_BOARD=" + args.board,
-        "-DXIAOKE_FLASH_MB=" + str(port["flash_mb"]),
+        "-DIDF_TARGET=" + profile["target"], "-DXIAOKE_BOARD=" + args.board,
+        "-DXIAOKE_FLASH_MB=" + str(profile["flash_mb"]),
     ]
     build_environment = {**os.environ, "IDF_COMPONENT_MANAGER": "0"}
     subprocess.run([*command, "reconfigure"], cwd=ROOT, env=build_environment, check=True)

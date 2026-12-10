@@ -1,16 +1,11 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 #include "keys.hpp"
+#include "control_layout.hpp"
 
 namespace band {
 enum class Page { Tank, Menu, Climate, Setup };
 enum class Control { None, Primary, Previous, Next, Menu, Back, Louder, Quieter, Exit };
-
-struct ControlMode {
-    bool up=false,down=false,back=false,touch=false,round=false;
-    bool chord() const {return up&&down;}
-    bool single() const {return !up&&!down&&!back;}
-};
 
 struct HitBox {
     int x,y,w,h;
@@ -63,8 +58,8 @@ public:
         }
         return {};
     }
-    ControlEvent pointer(Page page,const ControlMode& mode,bool down,int x,int y,int selected) {
-        if(!mode.touch) return {};
+    ControlEvent pointer(Page page,const ControlMode& mode,bool down,int x,int y,int selected,bool valid=true) {
+        if(!valid || !mode.touch) return {};
         const bool tap=down&&!touchWasDown_;
         touchWasDown_=down;
         if(!tap) return {};
