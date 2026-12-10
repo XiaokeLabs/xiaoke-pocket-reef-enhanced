@@ -1,6 +1,5 @@
 {
-  "license": "MIT",
-  "source": "xiaoke-air-drag-app/main/boards/bread-compact-wifi-s3cam-st7789-240x240-4key/board.cpp",
-  "source_sha256": "6c5537b46bd9f4874d5950f281cd6a0f22a484e8517d794437547b5b7671e075",
-  "modifications": "Present native 240x240 frames with support for partial updates."
+  "launcher_commit": "7820996de756aa494b13876ac2bb8efbfedd522a",
+  "launcher_board": "xiaoke/bread-s3cam-st7789-240-4key",
+  "hardware_document": "xiaoke/bread-s3cam-st7789-240-4key/README.zh-CN.md"
 }

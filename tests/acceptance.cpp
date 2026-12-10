@@ -337,13 +337,66 @@ void image(const fs::path& path,const Tank& tank,const Climate& c,const NetworkV
         f.write(triple,3);
     }
 }
+void checkBoardControls() {
+    ReefControls keys;
+    ControlMode single;
+    auto press=[&](Page page,bool down,uint32_t time) {
+        return keys.buttons(page,single,down,false,false,false,down,time).action;
+    };
+    assert(press(Page::Tank,true,1)==Control::None);
+    assert(press(Page::Tank,true,31)==Control::None);
+    assert(press(Page::Tank,false,100)==Control::None);
+    assert(press(Page::Tank,false,130)==Control::Primary);
+    press(Page::Tank,true,200);press(Page::Tank,true,230);press(Page::Tank,false,1030);
+    assert(press(Page::Tank,false,1060)==Control::Menu);
+    press(Page::Menu,true,1200);press(Page::Menu,true,1230);press(Page::Menu,false,1240);
+    assert(press(Page::Menu,false,1270)==Control::Next);
+    press(Page::Menu,true,1300);press(Page::Menu,true,1330);press(Page::Menu,false,2150);
+    assert(press(Page::Menu,false,2180)==Control::Primary);
+    press(Page::Menu,true,2300);press(Page::Menu,true,2330);
+    assert(press(Page::Menu,true,5330)==Control::Exit);
+    press(Page::Menu,false,5350);
+    assert(press(Page::Menu,false,5380)==Control::None);
+
+    ControlMode touch;touch.touch=true;touch.round=true;
+    assert(keys.pointer(Page::Tank,touch,true,CareButton.x+4,CareButton.y+4,0).action==Control::Menu);
+    assert(keys.pointer(Page::Menu,touch,true,100,75,0).action==Control::None);
+    keys.pointer(Page::Menu,touch,false,0,0,0);
+    assert(keys.pointer(Page::Menu,touch,true,100,190,0).row==4);
+    keys.pointer(Page::Menu,touch,false,0,0,4);
+    auto select=keys.pointer(Page::Menu,touch,true,100,75,4);
+    assert(select.action==Control::Primary && select.row==4);
+}
+void checkStripRendering() {
+    Tank tank;Climate climate;NetworkView net;UI ui;
+    climate.weather={Sky::Storm,236,true,Wind{12,18,160}};
+    tank.feed();tank.advance(.1f,climate);
+    std::array<uint16_t,reef::W*reef::H> whole{};
+    std::array<uint16_t,reef::W*37+2> strip{};
+    for(auto page:{Page::Tank,Page::Menu,Page::Climate,Page::Setup}) {
+        ui.page=page;
+        for(auto mode:{ControlMode{true,true},ControlMode{false,false,false,false,true},ControlMode{false,false,false,true,true}}) {
+            ui.controls=mode;
+            frame(whole.data(),tank,climate,net,ui,12);
+            for(int top=0;top<reef::H;top+=37) {
+                const int rows=std::min(37,reef::H-top),size=rows*reef::W;
+                strip.front()=0x1357;strip[size+1]=0x2468;
+                frame(strip.data()+1,tank,climate,net,ui,12,top,rows);
+                assert(strip.front()==0x1357 && strip[size+1]==0x2468);
+                assert(std::equal(strip.data()+1,strip.data()+size+1,whole.data()+top*reef::W));
+            }
+        }
+    }
+}
 int main(int argc,char**argv) {
+    checkBoardControls();checkStripRendering();
+    if(argc==2 && std::string_view(argv[1])=="--board-smoke") return 0;
     assert(argc>=2);fs::path out=argv[1];fs::create_directories(out);
     // Match the host-rendered fish atlas byte for byte against the ESP image.
     std::ofstream(out/"atlas.bin",std::ios::binary).write(reinterpret_cast<const char*>(plates::fishPixels),
                                                         sizeof(plates::fishPixels));
     checkWindAndLight();checkSoundInteractions();checkRhythm();checkKeys();checkWeather();checkEcology();checkPrismPalette();checkPerformers();
-    Tank t;Climate c;NetworkView net;UI ui;
+    Tank t;Climate c;NetworkView net;UI ui;ui.controls={true,true};
     c.weather={Sky::Clear,223,true};
     image(out/"aquarium.ppm",t,c,net,ui,-1);
     Tank swimming=t;

@@ -1,0 +1,8 @@
+{
+  "launcher_commit": "7820996de756aa494b13876ac2bb8efbfedd522a",
+  "launcher_board": "spotpear/sp-esp32-s3-1.28-box",
+  "upstream": "https://github.com/78/xiaozhi-esp32",
+  "upstream_commit": "aef367f23bea76b31ba5e95ce29efd8ed9a81a8c",
+  "upstream_board": "spotpear/sp-esp32-s3-1.28-box",
+  "upstream_config_sha256": "9687bff92c9306b01ae7e8cc3a365009fefe2c5ca093e3276402a18a7710bc51"
+}

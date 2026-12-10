@@ -1,0 +1,8 @@
+{
+  "launcher_commit": "7820996de756aa494b13876ac2bb8efbfedd522a",
+  "launcher_board": "zhengchen/1.54tft-wifi",
+  "upstream": "https://github.com/78/xiaozhi-esp32",
+  "upstream_commit": "aef367f23bea76b31ba5e95ce29efd8ed9a81a8c",
+  "upstream_board": "zhengchen/1.54tft-wifi",
+  "upstream_config_sha256": "d8b0fa869c21672ec2c6b47f93da9f10b7d85ce1747b696486f8e92c10aa9c07"
+}

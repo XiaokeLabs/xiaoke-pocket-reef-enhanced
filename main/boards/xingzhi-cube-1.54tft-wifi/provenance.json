@@ -1,0 +1,8 @@
+{
+  "launcher_commit": "7820996de756aa494b13876ac2bb8efbfedd522a",
+  "launcher_board": "nologo/xingzhi-cube-1.54tft-wifi",
+  "upstream": "https://github.com/78/xiaozhi-esp32",
+  "upstream_commit": "aef367f23bea76b31ba5e95ce29efd8ed9a81a8c",
+  "upstream_board": "nologo/xingzhi-cube-1.54tft-wifi",
+  "upstream_config_sha256": "b10782eddfffd09da9448fe156f8e5071592bc985dba1da34f8e5e3d6f9d5789"
+}

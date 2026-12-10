@@ -18,6 +18,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("board")
     parser.add_argument("--build-dir", type=Path)
+    parser.add_argument("--out", type=Path, help="Directory for the board's installation package")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", args.board):
         parser.error("Invalid board code")
@@ -46,11 +47,13 @@ def main():
         "-DIDF_TARGET=" + port["target"], "-DXIAOKE_BOARD=" + args.board,
         "-DXIAOKE_FLASH_MB=" + str(port["flash_mb"]),
     ]
-    subprocess.run([*command, "reconfigure"], cwd=ROOT, check=True)
+    build_environment = {**os.environ, "IDF_COMPONENT_MANAGER": "0"}
+    subprocess.run([*command, "reconfigure"], cwd=ROOT, env=build_environment, check=True)
     check_config(output / "sdkconfig", profile)
-    subprocess.run([*command, "build"], cwd=ROOT, check=True)
+    subprocess.run([*command, "build"], cwd=ROOT, env=build_environment, check=True)
+    package = args.out.resolve() if args.out else ROOT / "dist" / args.board
     subprocess.run([sys.executable, str(ROOT / "scripts/package.py"), "--build", str(output),
-                    "--out", str(ROOT / "dist" / args.board), "--board", args.board], check=True)
+                    "--out", str(package), "--board", args.board], check=True)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,8 @@
+{
+  "launcher_commit": "7820996de756aa494b13876ac2bb8efbfedd522a",
+  "launcher_board": "bread-compact-esp32-lcd",
+  "upstream": "https://github.com/78/xiaozhi-esp32",
+  "upstream_commit": "aef367f23bea76b31ba5e95ce29efd8ed9a81a8c",
+  "upstream_board": "bread-compact-esp32-lcd",
+  "upstream_config_sha256": "c00620f48bb184e366a6c6274357fcc8326a2e0eeac0896487cfe42bc236ba27"
+}

@@ -1,0 +1,8 @@
+{
+  "launcher_commit": "7820996de756aa494b13876ac2bb8efbfedd522a",
+  "launcher_board": "waveshare/esp32-c6-touch-lcd-1.54",
+  "upstream": "https://github.com/78/xiaozhi-esp32",
+  "upstream_commit": "aef367f23bea76b31ba5e95ce29efd8ed9a81a8c",
+  "upstream_board": "waveshare/esp32-c6-touch-lcd-1.54",
+  "upstream_config_sha256": "6c7aa6edb5c49ae391e2d11b47ae2051efcef8ac4d5ffa1faae8d8ae8aefb82d"
+}

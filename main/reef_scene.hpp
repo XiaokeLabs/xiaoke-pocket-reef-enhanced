@@ -6,9 +6,12 @@
 namespace band {
 inline void seabed(Art& a) {
     // Row-major runs cover the lower water and sand from y=116 through 208.
-    auto* dest=a.pixels+116*240;
-    for(size_t i=0;i<std::size(plates::seabed);i+=2)
-        dest=std::fill_n(dest,plates::seabed[i],plates::seabed[i+1]);
+    if(a.pen.bottom()<=116 || a.pen.top()>=209) return;
+    int offset=116*reef::W;
+    for(size_t i=0;i<std::size(plates::seabed) && offset<a.pen.bottom()*reef::W;i+=2) {
+        a.pen.fillRun(offset,plates::seabed[i],plates::seabed[i+1]);
+        offset+=plates::seabed[i];
+    }
 }
 
 inline void kelp(Art& a,float t,const Water& water) {
@@ -55,12 +58,12 @@ inline void animal(Art& a,const Swimmer& m,const Animal& fish,int species,float 
     const float wag=std::sin(t*6+species);
     const int pose=wag<-.39f?0:wag>.39f?2:1;
     const auto sprite=plates::fishPoses[(species*4+tier)*3+pose];
-    const auto* src=plates::fishPixels+sprite.offset;
     const auto* palette=plates::fishPalette+species*64;
     const int dir=m.direction>0?1:-1;
     const int cx=int(m.x),cy=int(m.y+std::sin(t*2+species)*1.5f);
-    for(int dy=0;dy<sprite.height;++dy) {
-        const int y=cy+dy-sprite.height/2;
+    const int top=cy-sprite.height/2;
+    for(int y=std::max(top,a.pen.top());y<std::min(top+sprite.height,a.pen.bottom());++y) {
+        const auto* src=plates::fishPixels+sprite.offset+(y-top)*sprite.width;
         for(int dx=0;dx<sprite.width;++dx) {
             const unsigned pixel=*src++;
             if(pixel) a.pen.drawPixel(cx+dir*(dx-sprite.width/2),y,palette[pixel&63],(pixel>>6)*85);

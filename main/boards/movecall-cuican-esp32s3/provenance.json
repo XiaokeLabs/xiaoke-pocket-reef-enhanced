@@ -1,0 +1,8 @@
+{
+  "launcher_commit": "7820996de756aa494b13876ac2bb8efbfedd522a",
+  "launcher_board": "movecall/cuican-esp32s3",
+  "upstream": "https://github.com/78/xiaozhi-esp32",
+  "upstream_commit": "aef367f23bea76b31ba5e95ce29efd8ed9a81a8c",
+  "upstream_board": "movecall/cuican-esp32s3",
+  "upstream_config_sha256": "78a215a1d7179eefa8d3776d196be2a46b6ad1276f3564b604e05ca91247e2b6"
+}

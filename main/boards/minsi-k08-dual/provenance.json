@@ -1,0 +1,8 @@
+{
+  "launcher_commit": "7820996de756aa494b13876ac2bb8efbfedd522a",
+  "launcher_board": "minsi-k08-dual",
+  "upstream": "https://github.com/78/xiaozhi-esp32",
+  "upstream_commit": "aef367f23bea76b31ba5e95ce29efd8ed9a81a8c",
+  "upstream_board": "minsi-k08-dual",
+  "upstream_config_sha256": "f017c3ac027a4fa6c85ae193c37f33e5c696c2dd0b5fbf684cfb2ccaab2d181d"
+}

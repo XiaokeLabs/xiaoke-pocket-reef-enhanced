@@ -46,7 +46,7 @@ li small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 </head>
 <body><main>
 <header><p>赛博养鱼改进版</p><h1>鱼缸设置</h1></header>
-<section aria-labelledby="wifi-title"><h2 id="wifi-title">Wi-Fi</h2><div class="card">
+<section id="wifi-section" aria-labelledby="wifi-title"><h2 id="wifi-title">Wi-Fi</h2><div class="card">
 <div class="row"><div><p class="value" id="network">读取中…</p><p class="hint" id="source"></p></div><button type="button" class="link" id="change-wifi" aria-expanded="false" aria-controls="wifi-form" hidden>更换 Wi-Fi</button></div>
 <form class="edit" id="wifi-form" method="post" action="/save" hidden>
 <label for="ssid">网络名称</label><input id="ssid" name="ssid" maxlength="32" autocapitalize="none" spellcheck="false" autocomplete="off" required>
@@ -73,6 +73,7 @@ function form(which,open){
 function display(s){
   settings=s;
   el('network').textContent=s.ssid||'尚未配置 Wi-Fi';
+  el('wifi-section').hidden=s.cellular;
   el('source').textContent=s.ssid?((s.inherited?'启动器已提供':'已在鱼缸保存')+' · '+(s.online?'已连接':'尚未连接')):'连接家中的无线网络以更新天气。';
   el('change-wifi').hidden=!s.ssid;el('cancel-wifi').hidden=!s.ssid;
   const names=s.place.split('\t');
@@ -82,7 +83,7 @@ function display(s){
 async function load(){
   el('retry').hidden=true;
   try{const r=await fetch('/settings',{cache:'no-store'});if(!r.ok)throw Error();
-    display(await r.json());form('wifi',!settings.ssid);note('init-note','');
+    display(await r.json());form('wifi',!settings.cellular&&!settings.ssid);note('init-note','');
   }catch{note('init-note','没有读到鱼缸设置，请确认仍连接 ReefBand。',true);el('retry').hidden=false}
 }
 el('retry').onclick=load;

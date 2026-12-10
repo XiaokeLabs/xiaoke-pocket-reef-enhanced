@@ -70,9 +70,11 @@ def load_base_profile(app_root, name, catalog_path=None):
 
 
 def check_port(port, profile):
-    for key in ('name','target','flash_mb','psram','psram_mb','flash_mode'):
+    for key in ('name','target','flash_mb','psram','psram_mb','flash_mode','exit_gpio'):
         if port.get(key) != profile.get(key):
             raise ValueError('App hardware differs from Core: '+key)
+    if port.get('screen') != [240,240] or port.get('logical_canvas') != port['screen']:
+        raise ValueError('Pocket Reef requires a native 240×240 panel')
 
 
 def check_config(config, profile, board_symbol=None):
