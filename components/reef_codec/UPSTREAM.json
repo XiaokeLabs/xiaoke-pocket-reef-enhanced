@@ -1,0 +1,6 @@
+{
+  "source": "https://github.com/espressif/esp-adf/tree/af7b72fb2b73d4f513d3cede01c13518ab216735/components/esp_codec_dev",
+  "version": "1.6.2",
+  "license": "Apache-2.0",
+  "scope": "ES8311, ES7210 and their I2C/I2S support"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "bread-compact-esp32-lcd",
+  "target": "esp32",
+  "flash_mb": 4,
+  "psram": "none",
+  "screen": [
+    240,
+    240
+  ],
+  "logical_canvas": [
+    240,
+    240
+  ],
+  "input": "three-button",
+  "exit_gpio": 0,
+  "hardware_verified": false
+}

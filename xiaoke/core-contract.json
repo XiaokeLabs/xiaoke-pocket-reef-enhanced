@@ -11,6 +11,181 @@
       "sdkconfig": [
         "CONFIG_ESP32S3_REV_MIN_0=y"
       ]
+    },
+    "bread-compact-esp32-lcd": {
+      "minimum": 0,
+      "maximum": 399,
+      "sdkconfig": [
+        "CONFIG_ESP32_REV_MIN_0=y"
+      ]
+    },
+    "chd-esp32s3-eye": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "esp-sparkbot": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "genjutech-s3-1.54tft": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "lc-s3-wifi-1.54tft": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "eda-tv-pro": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "minsi-k08-dual": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "xingzhi-abs-2.0": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "xingzhi-cube-1.54tft-ml307": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "xingzhi-cube-1.54tft-wifi": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "xingzhi-metal-1.54-wifi": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "nulllab-ai-vox-v3": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "sp-esp32-s3-1.54-muma": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "esp32-c6-touch-lcd-1.54": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32C6_REV_MIN_0=y"
+      ]
+    },
+    "zhengchen-1.54tft-ml307": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "zhengchen-1.54tft-wifi": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "movecall-cuican-esp32s3": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "movecall-moji-esp32s3": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "electron-bot": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "sp-esp32-s3-1.28-box": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "esp32-s3-touch-lcd-1.54": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "lilygo-t-cameraplus-s3": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "lilygo-t-cameraplus-s3-v1.2": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "atk-dnesp32s3-box0": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
+    },
+    "otto-robot": {
+      "minimum": 0,
+      "maximum": 99,
+      "sdkconfig": [
+        "CONFIG_ESP32S3_REV_MIN_0=y"
+      ]
     }
   },
   "recovery_layouts": {
@@ -19,6 +194,256 @@
       "factory_size": 1835008,
       "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
       "recovery_sha256": "cf18bda2a946c5b6958a256e2093fb79a929b8a371bb834c73c2d7fa33d8957a",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "bread-compact-esp32-lcd": {
+      "factory_offset": 131072,
+      "factory_size": 1441792,
+      "layout_id": "570d2eaeb019d1f8512f2c5b6d3fa41aaa595baf25b60055b567c07de6883cab",
+      "recovery_sha256": "772438598f1bda997c39d0c0d242db8ca8dadc23d1c366b482dea5e7189341d7",
+      "app_size_alignment": 4096,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 0
+    },
+    "chd-esp32s3-eye": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "4119d62b2a2193f98e057134a58d8aa4b18cb8540f6359d35757f9c99984af32",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "esp-sparkbot": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "8396def11a2a81392ba27a807a7c5069d5719edfb75d82d1b43cf91f20e5fbaa",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "genjutech-s3-1.54tft": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "ce5a65b17ae197495d242dd3d2563365af2a93c4c1b7b5569544cc48139aad7d",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "lc-s3-wifi-1.54tft": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "215c6ed74ef2c146614797801a7475d8c87c417c011cde608192e00c395c63d2",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "eda-tv-pro": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "b410a98ba1e6fd7ba24f59eb573c7beb57d33f3d02edcc8159107b441bf935da",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "minsi-k08-dual": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "482242202643a03b3daaabba21c589aefab5d9e1d51be9a6f56911a15b4d98ce",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "xingzhi-abs-2.0": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "55a839a52cf5baef6e14ce29b8bbf7ad98854b87576b431a85e7aa99b5d66592",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "xingzhi-cube-1.54tft-ml307": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "e2ec7f3eb4ed68380d66c204119a438534c741b2a0f3249e7690de7b9dab3093",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "xingzhi-cube-1.54tft-wifi": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "2fde094a7bdd0c0ac18c18bb34a2f2ebaa402b1d6af9419d5f55b4dd60b5f702",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "xingzhi-metal-1.54-wifi": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "3e606acbea1bb9caf449b1aa018d4957b851f2933547f5f92ada9f490ac60fda",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "nulllab-ai-vox-v3": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "1d383b3dc3aa420dbb50c11053ab4d81b30f79bfb29df83441ff276b67cca7a7",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "sp-esp32-s3-1.54-muma": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "d28bd73b17689fd187550b44bad209633f8458fbfd2aef687fa205eee788ad0b",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "esp32-c6-touch-lcd-1.54": {
+      "factory_offset": 131072,
+      "factory_size": 2097152,
+      "layout_id": "4f01c13a6537d8060587ca3bb4490a08fbe6e69fb9a5466cb00fbe7feda9adf6",
+      "recovery_sha256": "081a5667cb1dcaecb56700209018b981f5a95e328e789516e1c2eaf809dba1cf",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "zhengchen-1.54tft-ml307": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "e2df2a9e149d5fcd4ccebeaab418aed75c53e914b05152c66f7ee43de86e230a",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "zhengchen-1.54tft-wifi": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "25cd99cbafafc3f84237f30ffcdad665fe1a39762b2820c7552acafaaf7e53e5",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "movecall-cuican-esp32s3": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "abb8ed543669fec233d08126c62b3ab040342f333720e5c08097bc81b9f56a67",
+      "recovery_sha256": "d65d8583370f9341412c7c3726fc4fc8bd04c23aad2af58f94f61f1968a11bb1",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "movecall-moji-esp32s3": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "a68d1bd7f451d1aec9d29f5fe287c172c11ef720b056c40773bb4cdba9a6f62c",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "electron-bot": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "965cf15e596d619094f45eaabc8dfb9a30227f6832252cbf974227206d7f82c5",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "sp-esp32-s3-1.28-box": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "bde0af7fbd3db483db3de2f66a71668a1edaac23c2527921cf70cb205d9ac99b",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "esp32-s3-touch-lcd-1.54": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "f23ceb315a2aabcd951e357ee4b0b486321fea626e32d46de2d65d06aee74c2b",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "lilygo-t-cameraplus-s3": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "bc9c504136e593636b162e78d28194d1b0c3728a83443e0dddb9f83ae472b1c2",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "lilygo-t-cameraplus-s3-v1.2": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "e7098f13780cc934d88d620da834628087d5c51b4d9f1f686b635226211eb197",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "atk-dnesp32s3-box0": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "be2cc93138416e7d195867b2b50997e44d08347895aff699190fad569ec26604",
+      "app_size_alignment": 65536,
+      "source_envelope_version": 2,
+      "core_update_version": 1,
+      "factory_growth_reserve": 131072
+    },
+    "otto-robot": {
+      "factory_offset": 131072,
+      "factory_size": 1835008,
+      "layout_id": "76a41750f76d55c79d8f55914e96574dec26ec0f70ff3fd71a6f962109154867",
+      "recovery_sha256": "4cdffd5ea67cc50d67f6061cdea543c204fe57f6df5b9306ed131d68b8cab8b4",
       "app_size_alignment": 65536,
       "source_envelope_version": 2,
       "core_update_version": 1,
@@ -35,6 +460,211 @@
       "orientation_verified": false,
       "safe_inset_px": 0,
       "rotation_degrees": 90
+    },
+    "bread-compact-esp32-lcd": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "chd-esp32s3-eye": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "esp-sparkbot": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "genjutech-s3-1.54tft": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "lc-s3-wifi-1.54tft": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "eda-tv-pro": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "minsi-k08-dual": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "transposed",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "xingzhi-abs-2.0": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "xingzhi-cube-1.54tft-ml307": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "xingzhi-cube-1.54tft-wifi": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "xingzhi-metal-1.54-wifi": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "nulllab-ai-vox-v3": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "sp-esp32-s3-1.54-muma": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "esp32-c6-touch-lcd-1.54": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "zhengchen-1.54tft-ml307": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "zhengchen-1.54tft-wifi": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "movecall-cuican-esp32s3": {
+      "driver": "gc9a01",
+      "width": 240,
+      "height": 240,
+      "orientation": "board-defined",
+      "orientation_verified": false,
+      "safe_inset_px": 0,
+      "round": true
+    },
+    "movecall-moji-esp32s3": {
+      "driver": "gc9a01",
+      "width": 240,
+      "height": 240,
+      "orientation": "board-defined",
+      "orientation_verified": false,
+      "safe_inset_px": 0,
+      "round": true
+    },
+    "electron-bot": {
+      "driver": "gc9a01",
+      "width": 240,
+      "height": 240,
+      "orientation": "board-defined",
+      "orientation_verified": false,
+      "safe_inset_px": 0,
+      "round": true
+    },
+    "sp-esp32-s3-1.28-box": {
+      "driver": "gc9a01",
+      "width": 240,
+      "height": 240,
+      "orientation": "board-defined",
+      "orientation_verified": false,
+      "safe_inset_px": 0,
+      "round": true
+    },
+    "esp32-s3-touch-lcd-1.54": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "lilygo-t-cameraplus-s3": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "lilygo-t-cameraplus-s3-v1.2": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "native",
+      "orientation_verified": false,
+      "safe_inset_px": 0
+    },
+    "atk-dnesp32s3-box0": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "board-defined",
+      "orientation_verified": false,
+      "safe_inset_px": 0,
+      "round": false
+    },
+    "otto-robot": {
+      "driver": "st7789",
+      "width": 240,
+      "height": 240,
+      "orientation": "board-defined",
+      "orientation_verified": false,
+      "safe_inset_px": 0
     }
   }
 }

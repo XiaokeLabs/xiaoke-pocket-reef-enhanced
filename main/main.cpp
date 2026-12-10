@@ -4,6 +4,7 @@
 #include "build_identity.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_ota_ops.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -41,54 +42,70 @@ extern "C" void app_main() {
     GameBoard board;
     static_assert(GameBoard::width == reef::W && GameBoard::height == reef::H,
                   "The board adapter must present the game's native canvas");
-    auto* pixels=static_cast<uint16_t*>(heap_caps_malloc(reef::W*reef::H*sizeof(uint16_t),MALLOC_CAP_SPIRAM));
+    int rows=reef::H;
+    auto* pixels=static_cast<uint16_t*>(heap_caps_malloc(reef::W*rows*sizeof(uint16_t),MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
+    if(!pixels) {
+        rows=40;
+        pixels=static_cast<uint16_t*>(heap_caps_malloc(reef::W*rows*sizeof(uint16_t),MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT));
+    }
     if(!pixels || !board.initialize()) {heap_caps_free(pixels);ESP_LOGE("reef-band","Display initialization failed");return;}
     Tank tank;
     Progress store;
     UI ui{};
+    const auto hardware=board.controls();
+    ui.controls={hardware.up,hardware.down,hardware.back,hardware.touch,hardware.round};
     bool storageOK=store.open(tank,ui);
     startNetwork(tank.state.city);startSensors();startAudio();
-    Page climateReturn=Page::Menu;Key center,up,down;TankKeys tankKeys;
+    Page climateReturn=Page::Menu;ReefControls controls;
     uint32_t previous=esp_timer_get_time()/1000, lastSaved=previous,noticeAt=previous;
     char volumeMessage[48]{};
-    const char* message=storageOK?"同时按住上下键打开照料菜单":"存档不可用";
-    bool dirty=false;
+    const char* message=storageOK?(ui.controls.chord()&&!ui.controls.touch?"同时按住上下键打开照料菜单":nullptr):"存档不可用";
+    bool dirty=false,displayReady=true;
     for(;;) {
         uint32_t now=esp_timer_get_time()/1000;
-        auto ok=center.sample(board.boot_down(),now,3000);
-        auto higher=up.sample(board.action_key_down(1),now,800);
-        auto lower=down.sample(board.action_key_down(2),now,800);
-        const auto tankKey=tankKeys.sample(up.stable,down.stable,higher,lower,now);
+        const auto keys=board.keys();
+        const auto contact=board.touch();
+        auto key=controls.buttons(ui.page,ui.controls,keys.primary,keys.up,keys.down,keys.back,keys.exit,now);
+        const auto tap=controls.pointer(ui.page,ui.controls,contact.down,contact.x,contact.y,ui.row);
+        if(key.action==Control::None) key=tap;
+        if(key.row>=0) ui.row=key.row;
         const auto net=networkView();
         tank.state.city=net.city;
         const Climate climate{net.weather,sensorView(),tank.state.lamp};
         auto notice=[&](const char* value){message=value;noticeAt=now;};
-        if(ok==Press::Long) {
-            store.write(tank.state,ui);
-            while(board.boot_down()) vTaskDelay(pdMS_TO_TICKS(30));
-            esp_restart();
-        }
-        if(ui.page==Page::Tank) {
-            if(ok==Press::Short) {tank.feed();playTankSound(Sound::Feed);dirty=true;notice("鱼食已投下");}
-            if(tankKey==TankKey::Environment) {climateReturn=Page::Tank;ui.page=Page::Climate;}
-            if(tankKey==TankKey::Toy) {
-                tank.changeToy();dirty=true;
-                const char* toys[]={"玩具 · 彩球","玩具 · 游泳圈","玩具 · 小黄鸭"};notice(toys[tank.state.toy]);
+        if(key.action==Control::Exit) {
+            const auto* running=esp_ota_get_running_partition();
+            const auto* factory=esp_partition_find_first(ESP_PARTITION_TYPE_APP,ESP_PARTITION_SUBTYPE_APP_FACTORY,nullptr);
+            if(!store.write(tank.state,ui)) ESP_LOGW("reef-band","Could not save progress at exit");
+            if(!factory || !running || (running->address!=factory->address && esp_ota_set_boot_partition(factory)!=ESP_OK))
+                notice("返回启动器失败");
+            else {
+                while(board.keys().exit) vTaskDelay(pdMS_TO_TICKS(30));
+                esp_restart();
             }
-            if(tankKey==TankKey::Louder || tankKey==TankKey::Quieter) {
+        }
+        const auto changeToy=[&] {
+            tank.changeToy();dirty=true;
+            const char* toys[]={"玩具 · 彩球","玩具 · 游泳圈","玩具 · 小黄鸭"};notice(toys[tank.state.toy]);
+        };
+        if(ui.page==Page::Tank) {
+            if(key.action==Control::Primary) {tank.feed();playTankSound(Sound::Feed);dirty=true;notice("鱼食已投下");}
+            if(key.action==Control::Previous) {climateReturn=Page::Tank;ui.page=Page::Climate;}
+            if(key.action==Control::Next) changeToy();
+            if(key.action==Control::Louder || key.action==Control::Quieter) {
                 int previousLevel=ui.soundOn?ui.volume:0;
-                ui.volume=std::clamp(previousLevel+(tankKey==TankKey::Louder?1:-1),0,maxVolume);
+                ui.volume=std::clamp(previousLevel+(key.action==Control::Louder?1:-1),0,maxVolume);
                 ui.soundOn=ui.volume>0;
                 dirty=true;
                 snprintf(volumeMessage,sizeof(volumeMessage),"鱼缸音量  %d / %d",ui.volume,maxVolume);
                 notice(volumeMessage);
             }
-            if(tankKey==TankKey::Menu) {ui.page=Page::Menu;ui.row=0;}
+            if(key.action==Control::Menu) {ui.page=Page::Menu;ui.row=0;}
         } else if(ui.page==Page::Menu) {
-            if(tankKey==TankKey::Environment) ui.row=(ui.row+6)%7;
-            if(tankKey==TankKey::Toy) ui.row=(ui.row+1)%7;
-            if(tankKey==TankKey::Menu) ui.page=Page::Tank;
-            if(ok==Press::Short) {
+            if(key.action==Control::Previous) ui.row=(ui.row+MenuItems-1)%MenuItems;
+            if(key.action==Control::Next) ui.row=(ui.row+1)%MenuItems;
+            if(key.action==Control::Menu || key.action==Control::Back) ui.page=Page::Tank;
+            if(key.action==Control::Primary) {
                 switch(ui.row) {
                 case 0: tank.clean();dirty=true;ui.page=Page::Tank;notice("鱼缸已清理");break;
                 case 1: chooseCity((net.city+1)%(cityCount+int(net.custom)));dirty=true;break;
@@ -96,17 +113,23 @@ extern "C" void app_main() {
                 case 3: climateReturn=Page::Menu;ui.page=Page::Climate;break;
                 case 4: ui.page=Page::Setup;break;
                 case 5:
-                    ui.soundOn=!(ui.soundOn && ui.volume);
-                    if(ui.soundOn && !ui.volume) ui.volume=defaultVolume;
+                    if(ui.controls.chord()&&!ui.controls.touch) {
+                        ui.soundOn=!(ui.soundOn && ui.volume);
+                        if(ui.soundOn && !ui.volume) ui.volume=defaultVolume;
+                    } else {
+                        ui.volume=(ui.soundOn?ui.volume+1:1)%(maxVolume+1);
+                        ui.soundOn=ui.volume>0;
+                    }
                     dirty=true;break;
-                case 6: ui.page=Page::Tank;break;
+                case 6: changeToy();ui.page=Page::Tank;break;
+                case 7: ui.page=Page::Tank;break;
                 }
             }
         } else if(ui.page==Page::Climate) {
-            if(ok==Press::Short || lower==Press::Short) ui.page=climateReturn;
+            if(key.action==Control::Primary || key.action==Control::Next || key.action==Control::Back) ui.page=climateReturn;
         } else {
-            if(ok==Press::Short && !net.setup) requestSetup(true);
-            if(lower==Press::Short) {requestSetup(false);ui.page=Page::Menu;}
+            if(key.action==Control::Primary && !net.setup) requestSetup(true);
+            if(key.action==Control::Next || key.action==Control::Back) {requestSetup(false);ui.page=Page::Menu;}
         }
         if(takeKnock()) tank.splash();
         const int fishBefore=tank.count(Life::Fish);
@@ -118,7 +141,15 @@ extern "C" void app_main() {
         }
         ui.notice=now-noticeAt<4500?message:(!storageOK?"存档不可用":nullptr);
         ui.micReady=microphoneReady();
-        frame(pixels,tank,climate,net,ui,dancePose());board.present(pixels);
+        const int pose=dancePose();
+        for(int top=0;displayReady && top<reef::H;top+=rows) {
+            const int count=std::min(rows,reef::H-top);
+            frame(pixels,tank,climate,net,ui,pose,top,count);
+            if(!board.presentRows(pixels,top,count)) {
+                ESP_LOGE("reef-band","Display transfer failed at row %d",top);
+                displayReady=false;
+            }
+        }
         vTaskDelay(pdMS_TO_TICKS(22));
     }
 }

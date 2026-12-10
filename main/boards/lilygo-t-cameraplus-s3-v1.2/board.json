@@ -1,0 +1,17 @@
+{
+  "name": "lilygo-t-cameraplus-s3-v1.2",
+  "target": "esp32s3",
+  "flash_mb": 16,
+  "psram": "quad",
+  "screen": [
+    240,
+    240
+  ],
+  "logical_canvas": [
+    240,
+    240
+  ],
+  "input": "touch-and-buttons",
+  "exit_gpio": 0,
+  "hardware_verified": false
+}

@@ -11,8 +11,7 @@
     240,
     240
   ],
-  "input": "boot-up-down",
+  "input": "four-button",
   "exit_gpio": 0,
-  "hardware_verified": false,
-  "primary_alias_gpio": 14
+  "hardware_verified": false
 }

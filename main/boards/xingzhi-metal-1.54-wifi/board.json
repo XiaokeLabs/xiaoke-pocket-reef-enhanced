@@ -1,0 +1,17 @@
+{
+  "name": "xingzhi-metal-1.54-wifi",
+  "target": "esp32s3",
+  "flash_mb": 16,
+  "psram": "oct",
+  "screen": [
+    240,
+    240
+  ],
+  "logical_canvas": [
+    240,
+    240
+  ],
+  "input": "touch-and-button",
+  "exit_gpio": 0,
+  "hardware_verified": false
+}

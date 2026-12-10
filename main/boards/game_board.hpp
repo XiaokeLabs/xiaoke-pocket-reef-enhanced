@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: MIT
 #pragma once
-#include <cstddef>
 #include <cstdint>
-struct GameTouch { int x = 0, y = 0; bool down = false; };
+
+struct GameTouch { int x=0,y=0; bool down=false; };
+struct GameKeys { bool primary,up,down,back,exit; };
+struct GameControls { bool up,down,back,touch,round; };
+
 class GameBoard final {
 public:
-    static constexpr int width = REEF_PANEL_WIDTH, height = REEF_PANEL_HEIGHT;
+    static constexpr int width=REEF_PANEL_WIDTH,height=REEF_PANEL_HEIGHT;
+    ~GameBoard();
     bool initialize();
-    void present(const uint16_t *, int x = 0, int y = 0, int w = width,
-                 int h = height, int stride = width);
-    bool touches(GameTouch *, size_t capacity, size_t &count);
-    bool boot_down() const;
-    bool action_key_down(int action) const;
+    bool presentRows(const uint16_t* pixels,int top,int rows);
+    GameKeys keys() const;
+    GameTouch touch() const;
+    GameControls controls() const;
 };

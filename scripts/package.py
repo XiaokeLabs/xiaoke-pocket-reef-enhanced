@@ -44,7 +44,8 @@ def main():
                               'size':0x6000,'sha256':sha(b'')}],
                'nvs':{'partition':'nvs','namespace':'network','keys':{'wifi_ssid':'ssid','wifi_password':'pass'}}}
     manifest = {'schema_version':2,'id':APP,'name':'赛博养鱼改进版 · Pocket Reef Enhanced','version':version,
-                'supported_boards':[args.board],'target':profile['target'],'build_identity':identity,
+                'supported_boards':[args.board],'target':profile['target'],
+                'min_flash_size':profile['flash_mb']*0x100000,'build_identity':identity,
                 'languages':['zh-CN'],'themes':['dark'],'layout_id':sha(csv),'category':'games','subcategory':'arcade',
                 'size':len(data),'sha256':sha(data),'hardware_verified':False,'install':install}
     (args.out/'app.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')

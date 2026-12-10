@@ -1,11 +1,18 @@
 #pragma once
 #include "environment.hpp"
+#include "controls.hpp"
 #include "performers.hpp"
 #include "reef_scene.hpp"
 #include <cstdio>
 namespace band {
-enum class Page { Tank, Menu, Climate, Setup };
-struct UI { Page page=Page::Tank; int row=0; const char* notice=nullptr; bool micReady=false,soundOn=true; int volume=defaultVolume; };
+struct UI {
+    Page page=Page::Tank;
+    int row=0;
+    const char* notice=nullptr;
+    bool micReady=false,soundOn=true;
+    int volume=defaultVolume;
+    ControlMode controls{};
+};
 inline const char* skyName(Sky s,bool day) {
     switch(s) {case Sky::Clear:return day?"晴":"晴夜";case Sky::Cloud:return "多云";case Sky::Rain:return "雨";
     case Sky::Snow:return "雪";case Sky::Fog:return "雾";case Sky::Storm:return "雷雨";default:return "天气待更新";}
@@ -82,8 +89,10 @@ inline void atmosphere(Art& a,const Climate& c,const char* city,const Tank& tank
         a.line(mast,7,tip,10-3*water.strength+2*std::sin(water.heave),prism::peach,2.6f);
         a.line(mast,7,(mast+tip)*.5f,8,prism::yellowEdge,2.6f);
     }
-    char label[64];snprintf(label,sizeof(label),"%s  %s",city,skyName(sky,c.weather.day));
-    a.rect(5,5,std::max(sky==Sky::Unknown?103:80,int(std::string_view(city).size()/3)*13+(sky==Sky::Unknown?78:40)),21,prism::panel);a.text(10,7,label,prism::white);
+    if(city) {
+        char label[64];snprintf(label,sizeof(label),"%s  %s",city,skyName(sky,c.weather.day));
+        a.rect(5,5,Art::textWidth(label,220)+10,21,prism::panel);a.text(10,7,label,prism::white,220);
+    }
 }
 inline void toyShape(Art& a,int x,int y,int kind,float t) {
     auto amber=prism::lemon,rose=rgb(255,186,191),cream=prism::white;
@@ -91,17 +100,22 @@ inline void toyShape(Art& a,int x,int y,int kind,float t) {
     else if(kind==1) {for(int r=5;r<=9;++r)a.pen.drawCircle(x,y,r,r%3?prism::rose:cream);}
     else {a.oval(x,y+2,9,5,amber);a.oval(x+5,y-3,4,4,amber);a.rect(x+8,y-3,4,2,rose);a.pen.drawPixel(x+6,y-4,0);}
 }
-inline void frame(uint16_t* pixels,const Tank& tank,const Climate& c,const NetworkView& net,const UI& ui,int dance) {
-    Art a(pixels);
+inline void button(Art& a,HitBox hit,const char* title,Color color) {
+    a.rect(hit.x,hit.y,hit.w,hit.h,prism::panel);
+    a.centered(hit.x+hit.w/2,hit.y+(hit.h-16)/2,title,color,hit.w-4);
+}
+inline void frame(uint16_t* pixels,const Tank& tank,const Climate& c,const NetworkView& net,const UI& ui,int dance,
+                  int top=0,int rows=reef::H) {
+    Art a(pixels,top,rows);
     float t=tank.elapsed;char s[96];
     auto paper=prism::white,sea=prism::mint,mute=prism::ice,gold=prism::lemon;
-    for(int y=0;y<116;++y)
+    for(int y=top;y<std::min(116,top+rows);++y)
         a.rect(0,y,240,1,reef::mix(prism::waterTop,rgb(2,9,18),std::min(255,y*3)));
     seabed(a);
     if(c.lit()) {
         // Rim light from the water surface fades with depth. The sensor can
         // light the water during a rainy forecast without changing the sky.
-        for(int y=32;y<124;++y) {
+        for(int y=std::max(32,top);y<std::min(124,top+rows);++y) {
             int depth=y-32;
             for(int beam=0;beam<3;++beam) {
                 int center=134+int(tank.beamBias*.85f)+beam*16-depth/3+int(std::sin(t*.55f+beam)*(3+6*tank.water.strength));
@@ -123,71 +137,103 @@ inline void frame(uint16_t* pixels,const Tank& tank,const Climate& c,const Netwo
         else if(fish.life==Life::Egg) {int x=55+i*12;a.oval(x,197,4,5,prism::lemon);a.oval(x+1,197,1,2,rgb(174,127,62));}
     }
     if(dance>=0) dancers(a,dance);
-    atmosphere(a,c,cityName(tank.state.city,net),tank);
+    const auto& controls=ui.controls;
+    const bool compact=controls.round||controls.touch;
+    const char* city=cityName(tank.state.city,net);
+    atmosphere(a,c,controls.round?nullptr:city,tank);
     a.rect(0,209,240,31,prism::panel);
     if(ui.page==Page::Tank) {
         if(c.hasTemperature()) snprintf(s,sizeof(s),"%s %+.1f°C",c.sensors.temperature10!=-10000?"探头":"室外",c.temperature()/10.);
         else snprintf(s,sizeof(s),"室外 --");
-        a.rect(5,35,91,19,prism::panel);a.text(8,37,s,paper);
-        if(dance>=0) {a.rect(174,35,61,19,prism::panel);a.text(177,37,"随乐起舞",gold);}
+        if(controls.round) {
+            char label[70];snprintf(label,sizeof(label),"%s %s",city,skyName(c.weather.sky,c.weather.day));
+            button(a,{50,26,140,19},label,paper);
+            button(a,{39,47,91,19},s,paper);
+            if(dance>=0) button(a,{133,47,68,19},"随乐起舞",gold);
+        } else {
+            a.rect(5,35,91,19,prism::panel);a.text(8,37,s,paper);
+            if(dance>=0) {a.rect(174,35,61,19,prism::panel);a.text(177,37,"随乐起舞",gold);}
+        }
 
         const char* warning=nullptr;
-        if(tank.count(Life::Fish)==0 && tank.count(Life::Egg)==0) warning="中键放入两尾新鱼";
+        if(tank.count(Life::Fish)==0 && tank.count(Life::Egg)==0) warning="投喂可放入两尾新鱼";
         else if(c.hasTemperature() && c.temperature()<100) warning="环境偏冷 · 小鱼正在失去体力";
         else if(c.hasTemperature() && c.temperature()>340) warning="环境偏热 · 小鱼正在失去体力";
-        else if(tank.state.waste>=65) warning="鱼缸需要清理 · 按住上下键";
+        else if(tank.state.waste>=65) warning="鱼缸需要清理";
         else if(!c.lit()) warning="光照不足 · 暂停生长";
-        if(ui.notice) a.text(8,217,ui.notice,gold);
-        else if(warning && tank.state.seconds%9<4) a.text(8,217,warning,gold);
-        else {
+        const char* feedback=ui.notice?ui.notice:warning && tank.state.seconds%9<4?warning:nullptr;
+        if(controls.touch) {
+            if(feedback) button(a,{26,162,188,20},feedback,gold);
+            button(a,EnvironmentButton,"环境",sea);button(a,CareButton,"照料",sea);
+            button(a,FeedButton,"投喂",paper);button(a,ToyButton,"玩具",gold);
+        } else if(controls.round) {
+            if(feedback) button(a,{37,179,166,20},feedback,gold);
+            button(a,{63,202,114,20},"短按投喂 长按照料",paper);
+        } else if(feedback) a.text(8,217,feedback,gold,224);
+        else if(controls.chord()) {
             a.text(9,217,"上 环境",sea);a.text(88,217,"中 喂食",paper);a.text(163,217,"下 玩具",gold);
-        }
+        } else a.centered(120,217,controls.back?"确认投喂   返回键照料":"短按投喂   长按照料",paper,220);
         return;
     }
-    a.rect(8,37,224,196,prism::panel);a.rect(8,37,224,2,sea);
+    if(compact) a.rect(35,40,170,170,prism::panel);
+    else {a.rect(8,37,224,196,prism::panel);a.rect(8,37,224,2,sea);}
     if(ui.page==Page::Menu) {
-        a.text(18,45,"赛博养鱼改进版",sea);
-        const char* rows[]={"清理排泄物","天气地点","模拟灯","环境与鱼群","手机配网","鱼缸声音","回到鱼缸"};
-        for(int j=0;j<7;++j) {
-            int y=66+j*19; if(j==ui.row)a.rect(14,y-1,211,19,prism::selected);
-            a.text(22,y,rows[j],paper);
-            if(j==1) a.text(139,y,cityName(tank.state.city,net),gold);
+        if(compact) a.centered(120,43,"照料菜单",sea,150);
+        else a.text(18,45,"赛博养鱼改进版",sea);
+        const char* rows[]={"清理排泄物","天气地点","模拟灯","环境与鱼群","手机配网","鱼缸声音","换玩具","回到鱼缸"};
+        const int first=compact?ui.row/4*4:0;
+        const int end=compact?std::min(MenuItems,first+4):MenuItems;
+        for(int j=first;j<end;++j) {
+            const auto hit=menuItem(j-first,compact);
+            const int y=hit.y+(hit.h-16)/2;
+            if(j==ui.row) a.rect(hit.x,hit.y,hit.w,hit.h,prism::selected);
+            a.text(hit.x+7,y,rows[j],paper);
+            const int value=compact?127:139,cap=compact?68:85;
+            if(j==1) a.text(value,y,city,gold,cap);
             if(j==5) {
                 snprintf(s,sizeof(s),"%d / %d",ui.volume,maxVolume);
-                a.text(139,y,ui.soundOn && ui.volume ? s : "静音",gold);
+                a.text(value,y,ui.soundOn && ui.volume ? s : "静音",gold,cap);
             }
-            if(j==2) a.text(139,y,c.sensors.lux>=0 || c.sensors.cameraLevel>=0?"实测优先":lampName(tank.state.lamp),gold);
+            if(j==2) a.text(value,y,c.sensors.lux>=0 || c.sensors.cameraLevel>=0?"实测优先":lampName(tank.state.lamp),gold,cap);
         }
-        a.text(18,206,"上下选择   中键执行",mute);
+        if(controls.touch) button(a,MenuMore,first?"上一页":"下一页",sea);
+        else if(controls.chord()) a.text(18,219,"上下选择   中键执行",mute);
+        else a.centered(120,compact?194:219,controls.single()?"短按选择 长按确认":"下键选择 确认执行",mute,166);
     } else if(ui.page==Page::Climate) {
-        a.text(18,45,"环境与鱼群",sea);
+        const int left=compact?42:18;
+        const int cap=compact?155:200;
+        a.text(left,45,"环境与鱼群",sea,cap);
         snprintf(s,sizeof(s),"鱼 %d   卵 %d   污物 %d/100",tank.count(Life::Fish),tank.count(Life::Egg),tank.state.waste);
-        a.text(18,64,s,paper);
+        a.text(left,64,s,paper,cap);
         if(c.sensors.temperature10!=-10000) snprintf(s,sizeof(s),"室外探头  %.1f°C",c.sensors.temperature10/10.);else snprintf(s,sizeof(s),"室外探头  未连接");
-        a.text(18,82,s,paper);
+        a.text(left,82,s,paper,cap);
         if(c.weather.sky!=Sky::Unknown) snprintf(s,sizeof(s),"预报气温  %.1f°C",c.weather.temperature10/10.);else snprintf(s,sizeof(s),"预报气温  待更新");
-        a.text(18,100,s,paper);
+        a.text(left,100,s,paper,cap);
         if(c.weather.wind.speed>=0) {
             snprintf(s,sizeof(s),"风 %.1f m/s",c.weather.wind.speed);
             if(c.weather.wind.gust>=0) snprintf(s,sizeof(s),"风 %.1f  阵风 %.1f m/s",c.weather.wind.speed,c.weather.wind.gust);
         } else snprintf(s,sizeof(s),"预报风速  待更新");
-        a.text(18,118,s,paper);
+        a.text(left,118,s,paper,cap);
         if(c.sensors.lux>=0) snprintf(s,sizeof(s),"实测光照  %d lx",c.sensors.lux);
         else if(c.sensors.cameraLevel>=0) snprintf(s,sizeof(s),"镜头亮度  %d/100",c.sensors.cameraLevel);
         else snprintf(s,sizeof(s),"模拟光照  %s",c.lit()?"明亮":"暗");
-        a.text(18,137,s,paper);
-        a.text(18,163,net.online?"已联网 · Open-Meteo":"离线养鱼",mute);
-        a.text(18,180,ui.micReady?"麦克风 · 正在听音乐":"麦克风 · 未就绪",mute);
-        a.text(18,204,"中键返回",gold);
+        a.text(left,137,s,paper,cap);
+        a.text(left,155,net.online?"已联网 · Open-Meteo":"离线养鱼",mute,cap);
+        a.text(left,173,ui.micReady?"麦克风 · 正在听音乐":"麦克风 · 未就绪",mute,cap);
+        if(controls.touch) button(a,ReturnButton,"返回",gold);
+        else a.centered(120,197,"确认返回",gold,166);
     } else {
-        a.text(18,45,"手机配网与天气地点",sea);
+        const int left=compact?43:18;
+        a.text(left,45,"手机配网与天气地点",sea);
         if(net.setup) {
-            a.text(18,76,"手机连接热点 ReefBand",paper);
-            snprintf(s,sizeof(s),"密码  %s",net.password);a.text(18,103,s,paper);
-            a.text(18,130,"浏览器  192.168.4.1",paper);
-            if(net.saved)a.text(18,158,"已保存",gold);
-        } else a.text(18,83,"中键开启设备热点",paper);
-        a.text(18,198,"下键返回",mute);
+            a.centered(120,76,"连接热点 ReefBand",paper,166);
+            snprintf(s,sizeof(s),"密码  %s",net.password);a.centered(120,103,s,paper,166);
+            a.centered(120,130,"192.168.4.1",paper,166);
+            if(net.saved) a.centered(120,155,"已保存",gold,166);
+        } else if(controls.touch) button(a,SetupButton,"开启热点",paper);
+        else a.centered(120,83,"确认键开启热点",paper,166);
+        if(controls.touch) button(a,ReturnButton,"返回",mute);
+        else a.centered(120,198,controls.back?"返回键关闭热点":controls.single()?"长按返回":"下键返回",mute,166);
     }
 }
 }

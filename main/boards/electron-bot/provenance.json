@@ -1,0 +1,8 @@
+{
+  "launcher_commit": "7820996de756aa494b13876ac2bb8efbfedd522a",
+  "launcher_board": "electron-bot",
+  "upstream": "https://github.com/78/xiaozhi-esp32",
+  "upstream_commit": "aef367f23bea76b31ba5e95ce29efd8ed9a81a8c",
+  "upstream_board": "electron-bot",
+  "upstream_config_sha256": "bd06efc2178b8362aca44ec1df3224555f60c104c71006f1e8e6ed2671a97ef1"
+}

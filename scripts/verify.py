@@ -11,12 +11,13 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--forecast',type=Path)
     parser.add_argument('--build-dir', type=Path, help='Build directory used by scripts/build_board.py')
+    parser.add_argument('--package-dir', type=Path, help='Directory containing the installation package and manifest')
     boards = sorted(path.parent.name for path in (ROOT/'main/boards').glob('*/board.json'))
     parser.add_argument('--board', choices=boards, required=len(boards) != 1,
                         default=boards[0] if len(boards) == 1 else None)
     args=parser.parse_args()
     board = args.board
-    package=ROOT/'dist'/board
+    package=(args.package_dir or ROOT/'dist'/board).resolve()
     manifest=json.loads((package/'app.json').read_text())
     if manifest['supported_boards'] != [board]:
         raise ValueError(f'{package}: package board differs from the selected adapter')

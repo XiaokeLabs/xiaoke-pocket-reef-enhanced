@@ -1,0 +1,8 @@
+{
+  "launcher_commit": "7820996de756aa494b13876ac2bb8efbfedd522a",
+  "launcher_board": "movecall/moji-esp32s3",
+  "upstream": "https://github.com/78/xiaozhi-esp32",
+  "upstream_commit": "aef367f23bea76b31ba5e95ce29efd8ed9a81a8c",
+  "upstream_board": "movecall/moji-esp32s3",
+  "upstream_config_sha256": "9d1bc1dcf3bf40d3e7722c76d5ac956c9498d4cd07346fc3db46586e2075fdc4"
+}
