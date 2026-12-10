@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "audio_stream.hpp"
+#include "camera_meter.hpp"
 
 namespace reef_board {
 namespace {
@@ -16,6 +17,13 @@ const Hardware config{
         .sda=4, .scl=5, .i2c_port=0, .mclk=45, .bclk=39, .ws=41,
         .dout=42, .din=40, .pa=46, .address=48, .use_mclk=true, .pa_inverted=false,
         .keep_pa=true,
+    },
+    .camera={
+        .bus={.sda=4, .scl=5, .port=0},
+        .pwdn=-1, .reset=-1, .xclk=15, .pclk=13, .vsync=6, .href=7,
+        .data={11,9,8,10,12,18,17,16}, .clock_hz=16000000,
+        .mirror=true, .flip=true,
+        .start=camera_meter::start, .sample=camera_meter::sample, .stop=camera_meter::stop
     },
     .open_audio=openCodecAudio,
 };

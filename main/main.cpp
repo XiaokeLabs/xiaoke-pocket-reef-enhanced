@@ -52,22 +52,23 @@ extern "C" void app_main() {
     Tank tank;
     Progress store;
     UI ui{};
-    const auto hardware=board.controls();
-    ui.controls={hardware.up,hardware.down,hardware.back,hardware.touch,hardware.round};
+    ui.controls=board.controls();
     bool storageOK=store.open(tank,ui);
     startNetwork(tank.state.city);startSensors();startAudio();
     Page climateReturn=Page::Menu;ReefControls controls;
     uint32_t previous=esp_timer_get_time()/1000, lastSaved=previous,noticeAt=previous;
     char volumeMessage[48]{};
     const char* message=storageOK?(ui.controls.chord()&&!ui.controls.touch?"同时按住上下键打开照料菜单":nullptr):"存档不可用";
-    bool dirty=false,displayReady=true;
+    bool dirty=false;
+    unsigned displayFailures=0;
     for(;;) {
         uint32_t now=esp_timer_get_time()/1000;
         const auto keys=board.keys();
         const auto contact=board.touch();
         auto key=controls.buttons(ui.page,ui.controls,keys.primary,keys.up,keys.down,keys.back,keys.exit,now);
-        const auto tap=controls.pointer(ui.page,ui.controls,contact.down,contact.x,contact.y,ui.row);
+        const auto tap=controls.pointer(ui.page,ui.controls,contact.down,contact.x,contact.y,ui.row,contact.valid);
         if(key.action==Control::None) key=tap;
+        if(displayFailures && key.action!=Control::Exit) key={};
         if(key.row>=0) ui.row=key.row;
         const auto net=networkView();
         tank.state.city=net.city;
@@ -142,14 +143,21 @@ extern "C" void app_main() {
         ui.notice=now-noticeAt<4500?message:(!storageOK?"存档不可用":nullptr);
         ui.micReady=microphoneReady();
         const int pose=dancePose();
-        for(int top=0;displayReady && top<reef::H;top+=rows) {
+        bool frameComplete=true;
+        for(int top=0;top<reef::H;top+=rows) {
             const int count=std::min(rows,reef::H-top);
             frame(pixels,tank,climate,net,ui,pose,top,count);
             if(!board.presentRows(pixels,top,count)) {
                 ESP_LOGE("reef-band","Display transfer failed at row %d",top);
-                displayReady=false;
+                frameComplete=false;
+                break;
             }
         }
-        vTaskDelay(pdMS_TO_TICKS(22));
+        if(frameComplete) displayFailures=0;
+        else if(++displayFailures>=3) {
+            if(!store.write(tank.state,ui)) ESP_LOGW("reef-band","Could not save before display recovery");
+            esp_restart();
+        }
+        vTaskDelay(pdMS_TO_TICKS(frameComplete?22:150));
     }
 }

@@ -1,5 +1,5 @@
 """Build host replay and bind native frames to the local ESP32 application package."""
-import argparse, hashlib, json, shutil, subprocess, tempfile, wave
+import argparse, hashlib, json, re, shutil, subprocess, tempfile, wave
 from pathlib import Path
 from PIL import Image
 from app_contract import check_image_digest, check_image_identity, load_base_profile
@@ -7,6 +7,15 @@ from artifact_contract import validate_image
 ROOT=Path(__file__).resolve().parents[1]
 def sha(file):
     return hashlib.sha256(file.read_bytes()).hexdigest()
+def image_layout(image):
+    flags = set(re.findall(rb'REEF_LAYOUT_V1\x00(.)', image, flags=re.DOTALL))
+    if len(flags) != 1:
+        raise ValueError('Missing or conflicting compiled display/input profile')
+    value = flags.pop()[0]
+    if value > 63 or (value & 32 and not value & 8):
+        raise ValueError('Invalid compiled display/input profile')
+    return value
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--forecast',type=Path)
@@ -34,6 +43,7 @@ def main():
         raise ValueError(f'{package}: application digest differs from the manifest')
     version, _ = validate_image(raw, profile['target'], desc['partition_size'])
     check_image_digest(raw)
+    layout = image_layout(raw)
     identity = check_image_identity(raw, profile, 'xiaoke-reef-band')
     if (manifest['build_identity'] != identity or manifest['id'] != identity['app']
             or manifest['target'] != identity['target'] or manifest['version'] != version):
@@ -55,7 +65,7 @@ def main():
         subprocess.run(['cc','-c','components/cjson/cJSON.c','-o',stage/'json.o'],cwd=ROOT,check=True)
         subprocess.run(['c++','-std=c++17','-O2','-Wall','-Wextra','-Werror','-Imain','-Icomponents/cjson',
                         'tests/acceptance.cpp',stage/'json.o','-o',stage/'replay'],cwd=ROOT,check=True)
-        subprocess.run([stage/'replay',stage,*([args.forecast.resolve()] if args.forecast else [])],cwd=ROOT,check=True)
+        subprocess.run([stage/'replay',stage,str(layout),*([args.forecast.resolve()] if args.forecast else [])],cwd=ROOT,check=True)
         assert data.count((stage/'atlas.bin').read_bytes())==1
         # The former fixed-score preview is obsolete for this firmware version.
         (out/'band-03.png').unlink(missing_ok=True)
@@ -90,7 +100,7 @@ def main():
               'concert_audio':'silent while performing at all six volume settings',
               'tank_audio':'0..5; default 2; previous level resumes on exit',
               'app':manifest['id'],'board':board,'version':manifest['version'],'sha256':manifest['sha256'],
-              'native_dimensions':[240,240],'language':'zh-CN','theme':'dark','physical_board_tested':False,
+              'layout_flags':layout,'native_dimensions':[240,240],'language':'zh-CN','theme':'dark','physical_board_tested':False,
               'direct_forecast_parsed':bool(args.forecast),'render_and_runtime_sources':{str(p.relative_to(ROOT)):sha(p) for p in sources},
               'previews':{p.name:sha(p) for p in sorted(out.glob('*')) if p.suffix in ('.gif','.wav','.png','.mp4')}}
     (out/'verification.json').write_text(json.dumps(evidence,indent=2)+'\n')

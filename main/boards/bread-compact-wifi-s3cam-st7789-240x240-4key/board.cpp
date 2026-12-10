@@ -13,7 +13,7 @@ esp_err_t panelBrightness(esp_lcd_panel_io_handle_t io) {
 }
 const Hardware config{
     .display={
-        .host=SPI3_HOST, .create=esp_lcd_new_panel_st7789,
+        .host=SPI2_HOST, .create=esp_lcd_new_panel_st7789,
         .sclk=19, .mosi=20, .cs=45, .dc=47, .reset=21, .backlight=-1,
         .mode=0, .hz=20000000, .x_gap=0, .y_gap=80,
         .mirror_x=true, .mirror_y=true, .swap_xy=false, .invert=true, .bgr=false, .backlight_active_low=false, .round=false,

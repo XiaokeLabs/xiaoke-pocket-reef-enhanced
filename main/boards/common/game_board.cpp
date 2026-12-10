@@ -15,7 +15,7 @@ esp_lcd_panel_handle_t panel=nullptr;
 esp_lcd_panel_io_handle_t io=nullptr,touchIo=nullptr;
 esp_lcd_touch_handle_t pointer=nullptr;
 i2c_master_bus_handle_t touchBus=nullptr;
-bool busStarted=false,frameSent=false;
+bool busStarted=false,frameSent=false,transferPending=false;
 StaticSemaphore_t doneStorage;
 SemaphoreHandle_t done=nullptr;
 uint16_t* stripe=nullptr;
@@ -24,6 +24,14 @@ bool transferFinished(esp_lcd_panel_io_handle_t,esp_lcd_panel_io_event_data_t*,v
     BaseType_t wake=pdFALSE;
     xSemaphoreGiveFromISR(done,&wake);
     return wake==pdTRUE;
+}
+
+// A timed-out transfer still owns the DMA buffer until its callback runs.
+bool awaitTransfer() {
+    if(!transferPending) return true;
+    if(xSemaphoreTake(done,pdMS_TO_TICKS(1000))!=pdTRUE) return false;
+    transferPending=false;
+    return true;
 }
 
 bool input(int pin,bool pull=true) {
@@ -129,12 +137,14 @@ bool GameBoard::initialize() {
 
 bool GameBoard::presentRows(const uint16_t* pixels,int top,int rows) {
     if(!pixels || top<0 || rows<=0 || rows>height-top) return false;
+    if(!awaitTransfer()) return false;
     for(int first=0;first<rows;first+=stripeRows) {
         const int count=std::min(stripeRows,rows-first);
         const uint16_t* source=pixels+first*width;
         for(int i=0;i<count*width;++i) stripe[i]=__builtin_bswap16(source[i]);
-        if(esp_lcd_panel_draw_bitmap(panel,0,top+first,width,top+first+count,stripe)!=ESP_OK ||
-           xSemaphoreTake(done,pdMS_TO_TICKS(1000))!=pdTRUE) return false;
+        if(esp_lcd_panel_draw_bitmap(panel,0,top+first,width,top+first+count,stripe)!=ESP_OK) return false;
+        transferPending=true;
+        if(!awaitTransfer()) return false;
     }
     if(!frameSent && top+rows==height) {
         const auto& cfg=reef_board::hardware().display;
@@ -156,12 +166,13 @@ GameTouch GameBoard::touch() const {
     if(!pointer || esp_lcd_touch_read_data(pointer)!=ESP_OK) return {};
     esp_lcd_touch_point_data_t point{};
     uint8_t count=0;
-    if(esp_lcd_touch_get_data(pointer,&point,&count,1)!=ESP_OK || !count) return {};
+    if(esp_lcd_touch_get_data(pointer,&point,&count,1)!=ESP_OK) return {};
+    if(!count) return {0,0,false,true};
     if(point.x>=width || point.y>=height) return {};
-    return {point.x,point.y,true};
+    return {point.x,point.y,true,true};
 }
 
-GameControls GameBoard::controls() const {
+band::ControlMode GameBoard::controls() const {
     const auto& hw=reef_board::hardware();
-    return {hw.keys.up>=0,hw.keys.down>=0,hw.keys.back>=0,pointer!=nullptr,hw.display.round};
+    return band::controlMode(hw.layout.flags,pointer!=nullptr);
 }

@@ -333,7 +333,10 @@ void image(const fs::path& path,const Tank& tank,const Climate& c,const NetworkV
     assert(p.front()==0x1357 && p.back()==0x2468);
     std::ofstream f(path,std::ios::binary);f<<"P6\n240 240\n255\n";
     for(unsigned i=1;i+1<p.size();++i) {
-        int v=p[i];char triple[]={char((v>>11)*255/31),char((v>>5&63)*255/63),char((v&31)*255/31)};
+        const int x=(i-1)%240,y=(i-1)/240;
+        const int dx=2*x-239,dy=2*y-239;
+        const int v=ui.controls.round && dx*dx+dy*dy>240*240 ? 0 : p[i];
+        const char triple[]={char((v>>11)*255/31),char((v>>5&63)*255/63),char((v&31)*255/31)};
         f.write(triple,3);
     }
 }
@@ -360,6 +363,7 @@ void checkBoardControls() {
 
     ControlMode touch;touch.touch=true;touch.round=true;
     assert(keys.pointer(Page::Tank,touch,true,CareButton.x+4,CareButton.y+4,0).action==Control::Menu);
+    assert(keys.pointer(Page::Menu,touch,false,0,0,0,false).action==Control::None);
     assert(keys.pointer(Page::Menu,touch,true,100,75,0).action==Control::None);
     keys.pointer(Page::Menu,touch,false,0,0,0);
     assert(keys.pointer(Page::Menu,touch,true,100,190,0).row==4);
@@ -391,12 +395,15 @@ void checkStripRendering() {
 int main(int argc,char**argv) {
     checkBoardControls();checkStripRendering();
     if(argc==2 && std::string_view(argv[1])=="--board-smoke") return 0;
-    assert(argc>=2);fs::path out=argv[1];fs::create_directories(out);
+    assert(argc==3 || argc==4);
+    const int layout=std::stoi(argv[2]);
+    assert(layout>=0 && layout<=63);
+    fs::path out=argv[1];fs::create_directories(out);
     // Match the host-rendered fish atlas byte for byte against the ESP image.
     std::ofstream(out/"atlas.bin",std::ios::binary).write(reinterpret_cast<const char*>(plates::fishPixels),
                                                         sizeof(plates::fishPixels));
     checkWindAndLight();checkSoundInteractions();checkRhythm();checkKeys();checkWeather();checkEcology();checkPrismPalette();checkPerformers();
-    Tank t;Climate c;NetworkView net;UI ui;ui.controls={true,true};
+    Tank t;Climate c;NetworkView net;UI ui;ui.controls=controlMode(layout);
     c.weather={Sky::Clear,223,true};
     image(out/"aquarium.ppm",t,c,net,ui,-1);
     Tank swimming=t;
@@ -464,8 +471,15 @@ int main(int argc,char**argv) {
     image(out/"muted.ppm",t,c,net,ui,-1);
     ui.page=Page::Tank;ui.notice="鱼缸音量  5 / 5";
     image(out/"volume.ppm",t,c,net,ui,-1);
-    if(argc>2) {
-        Weather live{};std::ifstream stream(argv[2]);std::string body{std::istreambuf_iterator<char>(stream),{}};
+    if(layout&OptionalTouch) {
+        ui.controls=controlMode(layout,false);
+        ui.page=Page::Tank;ui.notice=nullptr;
+        image(out/"without-touch-tank.ppm",t,c,net,ui,-1);
+        ui.page=Page::Menu;ui.row=0;
+        image(out/"without-touch-care.ppm",t,c,net,ui,-1);
+    }
+    if(argc==4) {
+        Weather live{};std::ifstream stream(argv[3]);std::string body{std::istreambuf_iterator<char>(stream),{}};
         assert(parseWeather(body.c_str(),live));
         std::cout<<"Forecast accepted. Wind "<<live.wind.speed<<" m/s, gust "<<live.wind.gust<<" m/s, from "<<live.wind.from<<" degrees.\n";
     }

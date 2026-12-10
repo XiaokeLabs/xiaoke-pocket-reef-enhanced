@@ -115,6 +115,7 @@ void readConfig(int initialCity) {
 }
 void event(void*,esp_event_base_t base,int32_t id,void*) {
     if (base==WIFI_EVENT && id==WIFI_EVENT_AP_START) ++apStarts;
+    if(cellular) return;
     if (base==IP_EVENT && id==IP_EVENT_STA_GOT_IP) hasIP=true;
     if ((base==WIFI_EVENT && id==WIFI_EVENT_STA_DISCONNECTED) ||
         (base==IP_EVENT && id==IP_EVENT_STA_LOST_IP)) hasIP=false;
@@ -192,7 +193,7 @@ esp_err_t saveNetwork(httpd_req_t* req) {
         std::lock_guard<std::mutex> lock(guard);
         if (!writeSetting("place",&next,sizeof(next))) return httpd_resp_send_err(req,HTTPD_500_INTERNAL_SERVER_ERROR,"Save failed");
         profile.coords=1;profile.lat=lat;profile.lon=lon;status.custom=true;status.saved=true;applySelection(next);
-    } else if (ssid && *ssid && pass && cJSON_GetArraySize(json.get())==2 && strlen(ssid)<=32 && strlen(pass)<=64) {
+    } else if (!cellular && ssid && *ssid && pass && cJSON_GetArraySize(json.get())==2 && strlen(ssid)<=32 && strlen(pass)<=64) {
         Credentials wifi{};strlcpy(wifi.ssid,ssid,sizeof(wifi.ssid));strlcpy(wifi.password,pass,sizeof(wifi.password));
         std::lock_guard<std::mutex> lock(guard);
         if (!writeSetting("wifi_local",&wifi,sizeof(wifi))) return httpd_resp_send_err(req,HTTPD_500_INTERNAL_SERVER_ERROR,"Save failed");
@@ -242,40 +243,10 @@ void station() {
     memcpy(wifi.sta.ssid,copy.ssid,strlen(copy.ssid));memcpy(wifi.sta.password,copy.password,strlen(copy.password));
     if (esp_wifi_set_config(WIFI_IF_STA,&wifi)==ESP_OK) esp_wifi_connect();
 }
-void network(void*) {
-    const auto& hw=reef_board::hardware();
-    if(hw.open_cellular) cellular=hw.open_cellular(hw.modem);
-    const auto idleMode=WIFI_MODE_STA;
-    const auto setupMode=cellular?WIFI_MODE_AP:WIFI_MODE_APSTA;
-    if (esp_netif_init()!=ESP_OK || esp_event_loop_create_default()!=ESP_OK ||
-        !esp_netif_create_default_wifi_sta() || !(apNet=esp_netif_create_default_wifi_ap())) {vTaskDelete(nullptr);return;}
-    wifi_init_config_t init=WIFI_INIT_CONFIG_DEFAULT();init.nvs_enable=false;
-    if (esp_wifi_init(&init)!=ESP_OK || esp_wifi_set_storage(WIFI_STORAGE_RAM)!=ESP_OK ||
-        esp_event_handler_register(WIFI_EVENT,ESP_EVENT_ANY_ID,event,nullptr)!=ESP_OK ||
-        esp_event_handler_register(IP_EVENT,ESP_EVENT_ANY_ID,event,nullptr)!=ESP_OK ||
-        esp_wifi_set_mode(idleMode)!=ESP_OK || esp_wifi_start()!=ESP_OK) {vTaskDelete(nullptr);return;}
-    if(!cellular) {
-        esp_sntp_config_t ntp=ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org"); esp_netif_sntp_init(&ntp);
-    }
-    int64_t nextConnect=0,nextFetch=0,expires=0,setupEnds=0;
-    unsigned previous=revision.load();httpd_handle_t server=nullptr;
-    for (;;) {
-        int64_t now=seconds();
-        if (server && now>=setupEnds) setupWanted=false;
-        if (setupWanted && !server) {
-            if (openSetup(server,setupMode)) setupEnds=now+300;
-            else {setupWanted=false;esp_wifi_set_mode(idleMode);}
-        }
-        if (!setupWanted && server) {
-            httpd_stop(server);server=nullptr;esp_wifi_set_mode(idleMode);
-            std::lock_guard<std::mutex> lock(guard);status.setup=false;status.password[0]=0;
-        }
-        if (reload.exchange(false) && !cellular) {esp_wifi_disconnect();hasIP=false;nextConnect=0;if(server)setupEnds=now+12;}
-        if (now>=nextConnect) {
-            if(cellular) hasIP=cellular->connected();
-            else if(!hasIP) station();
-            nextConnect=seconds()+20;
-        }
+struct Forecast {
+    unsigned previous=revision.load();
+    int64_t nextFetch=0,expires=0;
+    void poll(int64_t now) {
         unsigned changed=revision.load();
         if (previous!=changed) {previous=changed;nextFetch=0;expires=0;}
         if (hasIP && now>=nextFetch) {
@@ -291,11 +262,66 @@ void network(void*) {
         }
         {std::lock_guard<std::mutex> lock(guard);status.online=hasIP.load();
          if (expires && now>=expires) {status.weather={};expires=0;}}
+    }
+};
+
+// This task owns every modem operation, including registration and TLS.
+// The Wi-Fi task remains available to service local hotspot requests.
+void cellularWeather(void*) {
+    Forecast forecast;
+    int64_t nextConnect=0;
+    for(;;) {
+        if(seconds()>=nextConnect) {
+            hasIP=cellular->connected();
+            nextConnect=seconds()+20;
+        }
+        forecast.poll(seconds());
+        vTaskDelay(pdMS_TO_TICKS(300));
+    }
+}
+void network(void*) {
+    const auto& hw=reef_board::hardware();
+    if(hw.open_cellular) cellular=hw.open_cellular(hw.modem);
+    const auto idleMode=WIFI_MODE_STA;
+    const auto setupMode=cellular?WIFI_MODE_AP:WIFI_MODE_APSTA;
+    if (esp_netif_init()!=ESP_OK || esp_event_loop_create_default()!=ESP_OK ||
+        !esp_netif_create_default_wifi_sta() || !(apNet=esp_netif_create_default_wifi_ap())) {vTaskDelete(nullptr);return;}
+    wifi_init_config_t init=WIFI_INIT_CONFIG_DEFAULT();init.nvs_enable=false;
+    if (esp_wifi_init(&init)!=ESP_OK || esp_wifi_set_storage(WIFI_STORAGE_RAM)!=ESP_OK ||
+        esp_event_handler_register(WIFI_EVENT,ESP_EVENT_ANY_ID,event,nullptr)!=ESP_OK ||
+        esp_event_handler_register(IP_EVENT,ESP_EVENT_ANY_ID,event,nullptr)!=ESP_OK ||
+        esp_wifi_set_mode(idleMode)!=ESP_OK || esp_wifi_start()!=ESP_OK) {vTaskDelete(nullptr);return;}
+    if(!cellular) {
+        esp_sntp_config_t ntp=ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org"); esp_netif_sntp_init(&ntp);
+    }
+    int64_t nextConnect=0,setupEnds=0;
+    Forecast forecast;
+    bool cellularWorker=false;
+    httpd_handle_t server=nullptr;
+    for (;;) {
+        int64_t now=seconds();
+        if (server && now>=setupEnds) setupWanted=false;
+        if (setupWanted && !server) {
+            if (openSetup(server,setupMode)) setupEnds=now+300;
+            else {setupWanted=false;esp_wifi_set_mode(idleMode);}
+        }
+        if (!setupWanted && server) {
+            httpd_stop(server);server=nullptr;esp_wifi_set_mode(idleMode);
+            std::lock_guard<std::mutex> lock(guard);status.setup=false;status.password[0]=0;
+        }
+        if (reload.exchange(false) && !cellular) {esp_wifi_disconnect();hasIP=false;nextConnect=0;if(server)setupEnds=now+12;}
+        if (now>=nextConnect) {
+            if(cellular && !cellularWorker)
+                cellularWorker=xTaskCreate(cellularWeather,"reef-cellular",10240,nullptr,3,nullptr)==pdPASS;
+            if(!cellular && !hasIP) station();
+            nextConnect=seconds()+20;
+        }
+        if(!cellular) forecast.poll(now);
         vTaskDelay(pdMS_TO_TICKS(300));
     }
 }
 }
-void startNetwork(int city) {readConfig(city);xTaskCreate(network,"reef-weather",10240,nullptr,3,nullptr);}
+void startNetwork(int city) {readConfig(city);xTaskCreate(network,"reef-weather",reef_board::hardware().open_cellular?6144:10240,nullptr,3,nullptr);}
 void chooseCity(int city) {
     std::lock_guard<std::mutex> lock(guard);
     if (city<0 || city>=cityCount+int(status.custom)) return;

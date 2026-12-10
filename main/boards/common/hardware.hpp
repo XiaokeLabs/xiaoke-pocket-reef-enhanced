@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+#include "control_layout.hpp"
 #include "driver/i2c_master.h"
 #include "driver/spi_master.h"
 #include "esp_lcd_panel_io.h"
@@ -54,6 +55,12 @@ struct Camera {
 class AudioStream;
 class CellularNetwork;
 
+// The host replay reads this record from the same application image as the device.
+struct NativeLayout {
+    char signature[15];
+    uint8_t flags;
+};
+static_assert(sizeof(NativeLayout)==16);
 struct Hardware {
     Display display;
     Keys keys;
@@ -66,6 +73,10 @@ struct Hardware {
     void (*prepare_bus)(i2c_master_bus_handle_t)=nullptr;
     std::unique_ptr<AudioStream> (*open_audio)(const Audio&)=nullptr;
     std::unique_ptr<CellularNetwork> (*open_cellular)(const Modem&)=nullptr;
+    NativeLayout layout{"REEF_LAYOUT_V1",static_cast<uint8_t>(
+        (keys.up>=0?band::UpKey:0) | (keys.down>=0?band::DownKey:0) |
+        (keys.back>=0?band::BackKey:0) | (touch.sda>=0?band::TouchPanel:0) |
+        (display.round?band::RoundPanel:0) | (touch.presence>=0?band::OptionalTouch:0))};
 };
 const Hardware& hardware();
 bool setOutput(int pin,bool high);

@@ -4,7 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
-from app_contract import check_port, check_config, check_image_digest, check_image_identity, check_image_revision, load_base_profile
+from app_contract import export_launcher_audit_contract, check_config, check_image_digest, check_image_identity, check_image_revision, load_base_profile
 from artifact_contract import validate_image, validate_partition_table
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,7 +17,6 @@ def main():
     parser.add_argument('--board', required=True)
     args = parser.parse_args()
     profile = load_base_profile(ROOT, args.board)
-    check_port(json.loads((ROOT/'main/boards'/args.board/'board.json').read_text()), profile)
     check_config(args.build/'sdkconfig', profile)
     binary = args.build/'xiaoke_reef_band_app.bin'
     raw = binary.read_bytes()
@@ -48,6 +47,7 @@ def main():
                 'min_flash_size':profile['flash_mb']*0x100000,'build_identity':identity,
                 'languages':['zh-CN'],'themes':['dark'],'layout_id':sha(csv),'category':'games','subcategory':'arcade',
                 'size':len(data),'sha256':sha(data),'hardware_verified':False,'install':install}
+    export_launcher_audit_contract(ROOT)
     (args.out/'app.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
     (args.out/'partitions.csv').write_bytes(csv)
 

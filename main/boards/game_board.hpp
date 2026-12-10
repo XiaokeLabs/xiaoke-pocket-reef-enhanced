@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
 #pragma once
-#include <cstdint>
+#include "control_layout.hpp"
 
-struct GameTouch { int x=0,y=0; bool down=false; };
+struct GameTouch { int x=0,y=0; bool down=false,valid=false; };
 struct GameKeys { bool primary,up,down,back,exit; };
-struct GameControls { bool up,down,back,touch,round; };
 
 class GameBoard final {
 public:
@@ -14,5 +13,5 @@ public:
     bool presentRows(const uint16_t* pixels,int top,int rows);
     GameKeys keys() const;
     GameTouch touch() const;
-    GameControls controls() const;
+    band::ControlMode controls() const;
 };
