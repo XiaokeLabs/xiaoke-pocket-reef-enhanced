@@ -63,26 +63,32 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         stage=Path(d)
         subprocess.run(['cc','-c','components/cjson/cJSON.c','-o',stage/'json.o'],cwd=ROOT,check=True)
+        subprocess.run(['cc','-c','main/qrcodegen.c','-o',stage/'qr.o'],cwd=ROOT,check=True)
         subprocess.run(['c++','-std=c++17','-O2','-Wall','-Wextra','-Werror','-Imain','-Icomponents/cjson',
-                        'tests/acceptance.cpp',stage/'json.o','-o',stage/'replay'],cwd=ROOT,check=True)
+                        'tests/acceptance.cpp',stage/'json.o',stage/'qr.o','-o',stage/'replay'],cwd=ROOT,check=True)
         subprocess.run([stage/'replay',stage,str(layout),*([args.forecast.resolve()] if args.forecast else [])],cwd=ROOT,check=True)
         assert data.count((stage/'atlas.bin').read_bytes())==1
         # The former fixed-score preview is obsolete for this firmware version.
         (out/'band-03.png').unlink(missing_ok=True)
         for p in sorted(stage.glob('*.ppm')):
-            if p.name.startswith(('swim-','wind-')):continue
-            if p.name.startswith('band-') and p.stem!='band-32':continue
+            if p.name.startswith(('swim-','wind-','maintenance-')):continue
+            if p.name.startswith('band-') and p.stem!='band-096':continue
             with Image.open(p) as im:
                 assert im.size==(240,240)
-                im.save(out/('dance.png' if p.stem=='band-32' else p.stem+'.png'))
-        for prefix, keyframe, video in [('band','band-32','concert'),('swim','swim-00','aquarium'),('wind','wind-40','weather')]:
+                im.save(out/('dance.png' if p.stem=='band-096' else p.stem+'.png'))
+        for prefix, keyframe, video in [('band','band-096','concert'),('swim','swim-00','aquarium'),('wind','wind-40','weather'),
+                                        ('maintenance','maintenance-000','cleaning')]:
             with Image.open(stage/(keyframe+'.ppm')) as key:
                 palette=key.quantize(colors=255)
             frames=[]
             for p in sorted(stage.glob(prefix+'-*.ppm')):
                 with Image.open(p) as f: frames.append(f.quantize(palette=palette,dither=Image.Dither.NONE))
-            frames[0].save(out/(video+'.gif'),save_all=True,append_images=frames[1:],duration=120,
+            frames[0].save(out/(video+'.gif'),save_all=True,append_images=frames[1:],duration={'band':40,'maintenance':125}.get(prefix,120),
                            loop=0,optimize=False)
+        with wave.open(str(out/'flow.wav'),'wb') as wav:
+            wav.setparams((1,2,16000,0,'NONE',''));wav.writeframes((stage/'flow.pcm').read_bytes())
+        with wave.open(str(out/'care.wav'),'wb') as wav:
+            wav.setparams((1,2,16000,0,'NONE',''));wav.writeframes((stage/'care.pcm').read_bytes())
         with wave.open(str(out/'tide-duet.wav'),'wb') as wav:
             wav.setparams((1,2,16000,0,'NONE',''));wav.writeframes(song.read_bytes())
         if shutil.which('ffmpeg'):
@@ -90,14 +96,22 @@ def main():
                             '-f','s16le','-ar','16000','-ac','1','-i',str(stage/'weather.pcm'),
                             '-c:v','libx264','-crf','15','-pix_fmt','yuv420p','-c:a','aac','-b:a','80k',
                             '-movflags','+faststart',str(out/'weather.mp4')],check=True)
-            subprocess.run(['ffmpeg','-v','error','-y','-framerate','25/3','-i',str(stage/'band-%02d.ppm'),
-                            '-an','-c:v','libx264','-crf','15','-pix_fmt','yuv420p',
+            subprocess.run(['ffmpeg','-v','error','-y','-framerate','25','-i',str(stage/'band-%03d.ppm'),
+                            '-f','s16le','-ar','16000','-ac','1','-i',str(song),
+                            '-af','apad','-shortest','-c:a','aac','-b:a','80k','-c:v','libx264','-crf','15','-pix_fmt','yuv420p',
                             '-movflags','+faststart',str(out/'concert.mp4')],check=True)
-    sources=sorted([*ROOT.glob('main/*.cpp'),*ROOT.glob('main/*.hpp'),*ROOT.glob('main/boards/**/*.cpp'),
+    sources=sorted([*ROOT.glob('main/*.inc'),*ROOT.glob('main/*.cpp'),*ROOT.glob('main/*.hpp'),*ROOT.glob('main/*.html'),
+                    *ROOT.glob('main/*.c'),*ROOT.glob('main/*.h'),*ROOT.glob('main/boards/**/*.cpp'),
                     *ROOT.glob('main/boards/**/*.hpp'),song])
-    evidence={'wind_audio_replay':'simulated wind, rain, speaker echo mask, camera light direction and knock response',
+    import gzip
+    embedded=(build/'esp-idf/main/play.html.gz').read_bytes()
+    assert gzip.decompress(embedded)==(ROOT/'main/play.html').read_bytes() and raw.count(embedded)==1
+    evidence={'cleaning':'contact-only glass, suction and leaf pickups, falling waste, partial saves, empty targets and new debris',
+              'care':'24 hours each in cold and hot environments, 72 hours continuous, flora, filter, archive restore',
+              'web':'on-device page verified in image, LAN commands, localized wipe, family, refuge, drag and theme replays on host',
+              'wind_audio_replay':'simulated wind, rain, speaker echo mask, camera light direction and knock response',
               'music_input':'local 16 kHz mono PCM; music fixture, changing melody, silence, restart and speaker echo',
-              'concert_audio':'silent while performing at all six volume settings',
+              'concert_audio':'external music suppresses speaker output at all six volume settings',
               'tank_audio':'0..5; default 2; previous level resumes on exit',
               'app':manifest['id'],'board':board,'version':manifest['version'],'sha256':manifest['sha256'],
               'layout_flags':layout,'native_dimensions':[240,240],'language':'zh-CN','theme':'dark','physical_board_tested':False,

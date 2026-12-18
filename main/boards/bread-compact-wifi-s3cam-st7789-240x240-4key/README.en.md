@@ -17,4 +17,6 @@ For serial installation of the launcher or startup logs, use the USB-C port mark
 
 Connect optional BH1750 and TMP117 modules to GPIO4 (SDA) and GPIO5 (SCL), with a common ground, 3.3 V power and pull-ups to 3.3 V. Tie BH1750 ADDR and TMP117 ADD0 to ground.
 
+In the tank, tap Center to feed or hold Up and Down together for about 0.8 seconds to open Care. In lists, press a direction to move or hold to scroll. Tap Center to confirm or double-click to go back one level. Onboard BOOT and the external Center button work alike. Use the same button for both taps. Hold either for at least three seconds and release to restart the device.
+
 [Firmware installation and controls](../../../README.en.md)

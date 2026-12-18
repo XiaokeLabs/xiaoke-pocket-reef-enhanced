@@ -135,16 +135,23 @@ bool GameBoard::initialize() {
     return true;
 }
 
+bool GameBoard::presentWindow(const uint16_t* pixels,int x,int top,int columns,int rows) {
+    if(!pixels || x<0 || x>=width || top<0 || top>=height || columns<=0 || columns>width-x ||
+       rows<=0 || rows>height-top || rows>stripeRows || !awaitTransfer()) return false;
+    for(int row=0;row<rows;++row) {
+        const uint16_t* source=pixels+row*width+x;
+        for(int i=0;i<columns;++i) stripe[row*columns+i]=__builtin_bswap16(source[i]);
+    }
+    if(esp_lcd_panel_draw_bitmap(panel,x,top,x+columns,top+rows,stripe)!=ESP_OK) return false;
+    transferPending=true;
+    return awaitTransfer();
+}
+
 bool GameBoard::presentRows(const uint16_t* pixels,int top,int rows) {
     if(!pixels || top<0 || rows<=0 || rows>height-top) return false;
-    if(!awaitTransfer()) return false;
     for(int first=0;first<rows;first+=stripeRows) {
         const int count=std::min(stripeRows,rows-first);
-        const uint16_t* source=pixels+first*width;
-        for(int i=0;i<count*width;++i) stripe[i]=__builtin_bswap16(source[i]);
-        if(esp_lcd_panel_draw_bitmap(panel,0,top+first,width,top+first+count,stripe)!=ESP_OK) return false;
-        transferPending=true;
-        if(!awaitTransfer()) return false;
+        if(!presentWindow(pixels+first*width,0,top+first,width,count)) return false;
     }
     if(!frameSent && top+rows==height) {
         const auto& cfg=reef_board::hardware().display;
@@ -157,9 +164,13 @@ bool GameBoard::presentRows(const uint16_t* pixels,int top,int rows) {
 
 GameKeys GameBoard::keys() const {
     const auto& k=reef_board::hardware().keys;
-    const bool alias=held(k.primary_alias);
-    return {held(k.primary)||alias,held(k.up),held(k.down),held(k.back),
-            held(k.exit)||(k.exit==k.primary&&alias)};
+    // A shared pin must have the same level in both roles throughout this frame.
+    const bool native=held(k.exit),alias=held(k.primary_alias);
+    const bool boot=native || (k.exit==k.primary && alias);
+    const auto pressed=[&](int pin){return pin==k.exit?boot:held(pin);};
+    return {pressed(k.primary) || (k.primary!=k.exit && alias),
+            pressed(k.up),pressed(k.down),pressed(k.back),boot,
+            uint8_t((native?1:0) | (k.exit==k.primary && alias?2:0))};
 }
 
 GameTouch GameBoard::touch() const {
@@ -174,5 +185,8 @@ GameTouch GameBoard::touch() const {
 
 band::ControlMode GameBoard::controls() const {
     const auto& hw=reef_board::hardware();
-    return band::controlMode(hw.layout.flags,pointer!=nullptr);
+    auto mode=band::controlMode(hw.layout.flags,pointer!=nullptr);
+    const auto& k=hw.keys;
+    mode.boot=band::bootRole(k.exit,k.primary,k.up,k.down,k.back);
+    return mode;
 }

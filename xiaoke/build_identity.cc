@@ -33,6 +33,7 @@ const char identity[] =
     "{\"schema\":1,\"app\":\"" XIAOKE_APP_ID
     "\",\"board\":\"" XIAOKE_BUILD_BOARD "\",\"target\":\"" CONFIG_IDF_TARGET
     "\",\"flash\":\"" CONFIG_ESPTOOLPY_FLASHSIZE "\",\"psram\":\"" XIAOKE_MEMORY
-    "\",\"exit_gpio\":" XIAOKE_STRING(XIAOKE_EXIT_GPIO) "}";
+    "\",\"exit_gpio\":" XIAOKE_STRING(XIAOKE_EXIT_GPIO) "}"
+    "\0XIAOKE_REEF_ART_V1:community:" REEF_PERFORMERS_SHA256;
 } // namespace
 const char *xiaoke_build_identity() { return identity; }

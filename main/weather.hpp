@@ -16,6 +16,17 @@ inline Sky interpret(int code) {
         default: return Sky::Unknown;
     }
 }
+inline int dayOfForecast(const char* time) {
+    if(!time || std::strlen(time)<10 || time[4]!='-' || time[7]!='-') return -1;
+    for(int i:{0,1,2,3,5,6,8,9}) if(time[i]<'0' || time[i]>'9') return -1;
+    const int month=(time[5]-'0')*10+time[6]-'0',day=(time[8]-'0')*10+time[9]-'0';
+    constexpr int start[]={0,31,59,90,120,151,181,212,243,273,304,334,365};
+    const int year=(time[0]-'0')*1000+(time[1]-'0')*100+(time[2]-'0')*10+time[3]-'0';
+    const bool leap=year%4==0 && (year%100!=0 || year%400==0);
+    if(!year || month<1 || month>12 || day<1 || day>start[month]-start[month-1]+(month==2 && leap)) return -1;
+    // Keep the same seasonal phase from March onward in both kinds of year.
+    return std::min(start[month]-1,start[month-1]+day-1);
+}
 inline bool parseWeather(const char* body, Weather& result) {
     std::unique_ptr<cJSON,decltype(&cJSON_Delete)> root(cJSON_ParseWithOpts(body,nullptr,true),cJSON_Delete);
     auto now=cJSON_GetObjectItemCaseSensitive(root.get(),"current");
@@ -28,6 +39,7 @@ inline bool parseWeather(const char* body, Weather& result) {
     auto sky=interpret(code->valueint);
     if (sky==Sky::Unknown) return false;
     result={sky,int(std::lround(temp->valuedouble*10)),day->valueint!=0};
+    result.yearDay=dayOfForecast(cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(now,"time")));
     const auto units=cJSON_GetObjectItemCaseSensitive(root.get(),"current_units");
     auto reading=[&](const char* key,const char* unit,float limit) {
         const auto value=cJSON_GetObjectItemCaseSensitive(now,key);

@@ -11,7 +11,7 @@ const Hardware config{
         .mirror_x=false, .mirror_y=false, .swap_xy=false, .invert=true, .bgr=false, .backlight_active_low=false, .round=false
     },
     .keys={.primary=0, .up=45, .down=2, .back=-1, .exit=0, .primary_alias=-1},
-    .power={{.pin=3, .high=true}},
+    .power={{.pin=47, .high=true}, {.pin=3, .high=false}},
     .audio={
         .codec=AudioCodec::Es8311,
         .sda=41, .scl=42, .i2c_port=0, .mclk=5, .bclk=6, .ws=4,

@@ -9,3 +9,7 @@
 - The offline place list in `main/weather_places.tsv` uses the Xiaozhi weather catalog derived from the [QWeather Location List](https://github.com/qwd/LocationList). Its place names and coordinates are used to select a forecast location.
 - Weather data comes from Open-Meteo under CC BY 4.0. The firmware displays the service name in the environment menu. [Weather data and service terms](https://open-meteo.com/en/terms)
 - Tide Duet is the original composition used as an external music input in the host replay. All game drawings and synthesized audio in this repository are rendered specifically for the game. The lanternfish, hermit crab and seahorse performers were drawn for this edition and are distributed under the project MIT license.
+
+- The local play invitation uses Project Nayuki’s QR Code generator under the MIT license. The copyright and license text are retained in [qrcodegen.c](main/qrcodegen.c) and [qrcodegen.h](main/qrcodegen.h).
+
+- The fish hovering and propulsion response in [tank.hpp](main/tank.hpp) adapt [Aquarium Espresso](https://github.com/mochimochi-man/Aquarium_Espresso/blob/c2b3db372b70cb93794ef79084bbada369265553/Aquarium_Espresso/sim.cpp#L900-L989) by mochimochi-man, copyright 2026. The [MIT license](licenses/AQUARIUM-ESPRESSO-MIT.txt) applies to this contribution.

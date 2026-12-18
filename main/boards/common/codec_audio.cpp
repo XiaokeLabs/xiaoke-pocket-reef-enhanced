@@ -25,10 +25,10 @@ class CodecAudio final : public AudioStream {
     const audio_codec_if_t* adc_=nullptr;
     esp_codec_dev_handle_t in_=nullptr,out_=nullptr;
 
-    bool channels() {
+    bool channels(unsigned depth) {
         const auto& c=config_;
         i2s_chan_config_t ch=I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0,I2S_ROLE_MASTER);
-        ch.dma_desc_num=4;ch.dma_frame_num=160;ch.auto_clear=true;
+        ch.dma_desc_num=depth;ch.dma_frame_num=160;ch.auto_clear=true;
         if(i2s_new_channel(&ch,&tx_,&rx_)!=ESP_OK) return false;
         i2s_std_config_t format{};
         format.clk_cfg=I2S_STD_CLK_DEFAULT_CONFIG(16000);
@@ -79,10 +79,10 @@ public:
         if(!config_.keep_pa) setOutput(config_.pa,config_.pa_inverted);
     }
 
-    bool open() {
+    bool open(unsigned depth) {
         const auto& c=config_;
         int port=0;
-        if(!base_i2c::Acquire(c.sda,c.scl,c.i2c_port,bus_,port) || !channels()) return false;
+        if(!base_i2c::Acquire(c.sda,c.scl,c.i2c_port,bus_,port) || !channels(depth)) return false;
         audio_codec_i2s_cfg_t data{};
         data.port=I2S_NUM_0;data.rx_handle=rx_;data.tx_handle=tx_;
         data_=audio_codec_new_i2s_data(&data);
@@ -140,8 +140,6 @@ public:
 };
 }
 std::unique_ptr<AudioStream> openCodecAudio(const Audio& config) {
-    auto stream=std::make_unique<CodecAudio>(config);
-    if(!stream->open()) return {};
-    return stream;
+    return openBufferedAudio<CodecAudio>(config);
 }
 }

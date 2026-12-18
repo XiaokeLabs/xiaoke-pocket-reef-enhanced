@@ -1,6 +1,8 @@
 """Rasterize the original reef illustration and every fish pose at its display size."""
+import json
 import math
 import random
+import subprocess
 from pathlib import Path
 from itertools import groupby
 from PIL import Image, ImageDraw
@@ -59,6 +61,40 @@ def reef():
     p.shape([(-8,178),(12,163),(23,169),(33,164),(47,177),(65,174),(78,185),
              (110,194),(146,190),(171,173),(191,178),(218,155),(249,151),
              (249,215),(-8,215)], '#10404c')
+    # A shallow valley behind the living plants. The far shelf is
+    # intentionally dark so fish and the cleaning targets stay legible.
+    p.shape([(-4,189),(39,156),(77,151),(102,157),(134,152),(183,155),
+             (245,174),(245,215),(-4,215)],'#1e4851')
+    p.shape([(96,156),(115,156),(102,166),(146,182),(166,204),
+             (76,204),(107,178),(88,166)],'#487075')
+    p.shape([(96,159),(106,159),(118,173),(143,183),(144,210),
+             (82,208),(118,181),(99,169)],'#74908a')
+    strata=random.Random(173)
+    def shelf(x,y,w,h):
+        def face(points,color):
+            p.shape([(x+w*a,y+h*b) for a,b in points],color,False)
+        face([(-1,0),(-.84,-.55),(-.21,-1),(.1,-.96),(.71,-.6),
+              (.83,-.35),(1,-.12),(.44,.08)],'#112d36')
+        face([(-1,0),(-.83,-.53),(-.21,-1),(.15,-.82),(-.3,-.48),
+              (-.12,-.28),(-.62,-.08)],'#335863')
+        face([(-.84,-.55),(-.21,-1),(.1,-.96),(.51,-.67),(.03,-.75),
+              (-.32,-.57),(-.17,-.77)],'#599085')
+        for j in range(9):
+            f=j/11
+            u=x+w*(f*.7-.75)
+            v=y-h*(.44+.49*f)
+            p.line([(u,v),(u+w*.24,v-h*.15),(u+w*.36,v-h*.14)],
+                   strata.choice(['#233d43','#49756c','#77ac8c']),.73)
+        for j in range(114):
+            f=strata.uniform(-.73,.74)
+            u=x+f*w
+            v=y-h*(.93-.56*abs(f+.14)+strata.uniform(-.19,.06))
+            p.oval(u,v,strata.uniform(.5,2.8),strata.uniform(.42,1.61),
+                   strata.choice(['#284d37','#4a8042','#629854','#9eb953','#659537','#bad975']))
+    for args in [(9,173,41,56),(44,171,33,40),(67,173,27,24),(160,170,38,22),
+                 (205,177,42,44),(237,178,37,57),(61,191,42,34),(184,190,33,35),
+                 (91,195,21,14),(156,195,16,12)]:
+        shelf(*args)
     # Green fronds and turquoise feathery caulerpa.
     def fern(x, y, h, lean, dark, light):
         tip = (x+lean, y-h)
@@ -96,9 +132,16 @@ def reef():
     # Sand channel, ripples, scattered grains and blue-violet live rock.
     p.shape([(-9,196),(13,188),(42,194),(78,199),(110,193),(137,190),
              (158,194),(183,192),(215,181),(249,183),(249,219),(-9,219)], '#5e7981')
+    p.shape([(125,184),(141,187),(155,205),(90,209),(111,196),(130,190)],'#829887')
     p.shape([(-8,202),(20,196),(45,199),(78,202),(112,197),(140,193),
              (164,198),(193,196),(224,188),(249,192),(249,217),(-8,217)], '#b79b85')
-    for _ in range(165):
+    for j in range(8):
+        x=22+j*29
+        y=198+3*math.sin(x*.046)
+        p.line([(x-10,y+3),(x-1,y+1),(x+9,y+.4),(x+18,y+2)],
+               '#848e7b',.8)
+        p.line([(x-8,y+4),(x+1,y+2),(x+10,y+1.4)],'#c0ae91',.54)
+    for _ in range(210):
         x=rng.randrange(240); y=rng.randrange(196,211)
         if y>=200+3*math.sin(x*.046):
             p.oval(x,y,rng.uniform(.35,1.65),rng.uniform(.35,.75),
@@ -108,7 +151,11 @@ def reef():
                  (x+w*.79,y-h*.93),(x+w,y-h*.23),(x+w*.64,y+1)],'#414970')
         p.shape([(x-w*.86,y-h*.54),(x-w*.3,y-h),(x+w*.31,y-h*.83),
                  (x+w*.76,y-h*.91),(x+w*.45,y-h*.52),(x-w*.18,y-h*.64)],'#688ba1')
-        for _ in range(7):
+        p.line([(x-w*.85,y-h*.51),(x-w*.30,y-h*.86),(x+w*.21,y-h*.76)],
+               '#7b9aa6',.6)
+        p.line([(x-w*.46,y-h*.44),(x-w*.14,y-h*.49),(x+w*.07,y-h*.29),
+                (x+w*.40,y-h*.32)],'#263b5d',.72)
+        for _ in range(10):
             p.oval(x+rng.uniform(-.68,.65)*w,y-rng.uniform(.18,.51)*h,1.4,.8,'#2c485f')
     for args in [(9,203,18,16),(39,202,14,10),(71,204,11,7),(165,203,19,12),
                  (214,198,25,16),(238,197,18,29)]:
@@ -165,69 +212,84 @@ def reef():
     return p.finish()
 
 
-# Profiles share the same right-facing coordinate system; each design is
-# rerasterized at every growth tier. Coordinates are never sampled from a sprite.
-def fish(kind, width, pose):
-    silhouettes = ['tang','surgeon','clown','angel','wrasse','royal','clown','angel']
-    profiles = [
-        ('#ffdf19','#ef9c0c','#fff67a','#ffbe13'), ('#277af7','#163888','#64c7ff','#ffe331'),
-        ('#ff8b24','#ce4c22','#ffc058','#ffa33b'), ('#ffda5b','#c6892d','#fff3aa','#ffc961'),
-        ('#56dfd8','#328bd0','#c6ffed','#ef8dba'), ('#bb57ff','#7130bc','#eab0ff','#ffcd28'),
-        ('#ff594a','#bc3736','#ffb381','#ff7740'), ('#7cd1ef','#6551bb','#edfbff','#bb9bff')]
-    body,shade,light,tail=profiles[kind]
-    form=silhouettes[kind]
-    p=Plate(width, math.ceil(width*36/54),width/54)
-    tall= form in ('tang','surgeon','angel')
-    ry=10 if tall else 6.5 if form=='wrasse' else 8
-    cy=18
-    # Tails have distinct forks or fans and three asymmetric stroke poses.
-    neck=(16,cy); end=2+abs(pose)*2
-    if form in ('surgeon','angel','wrasse'):
-        p.shape([neck,(end+2,cy-7+pose),(end,cy-8+pose),(end+3.4,cy+pose),
-                 (end,cy+8+pose),(end+2.5,cy+7+pose)],tail)
-    else:
-        p.shape([neck,(end+3,cy-6+pose),(end,cy-6.7+pose),(end-.6,cy+pose),
-                 (end+1.2,cy+7+pose),(end+4,cy+6+pose)],tail)
-    for j in [-3,3]:
-        p.line([(end+2,cy+j+pose),(end+6,cy+j*.58),(13,cy)],light,.68)
-    if form=='angel':
-        p.shape([(18,14),(27,3),(33,.9),(34,10),(41,15)],light)
-        p.shape([(17,23),(26,26),(33,35),(35,28),(40,23)],shade)
-    else:
-        p.shape([(17,cy-2),(21,cy-ry-1),(30,cy-ry-3),(38,cy-ry-2),(41,cy-ry+3)],body)
-        p.line([(21,cy-ry),(30,cy-ry-2.5),(38,cy-ry-1.5)],light,1.2)
-        p.shape([(19,cy+2),(24,cy+ry+1),(33,cy+ry+3),(31,cy+ry-1)],shade)
-    outline=[(12,cy-1.8),(18,cy-ry*.52),(26,cy-ry),(35,cy-ry),
-             (42,cy-ry*.65),(46,cy-2.1),(50,cy-.7),(49,cy+1.3),(45.5,cy+2.2),
-             (41,cy+ry*.69),(34,cy+ry),(26,cy+ry),(19,cy+ry*.51),(12,cy+2)]
-    p.shape(outline,body)
-    p.line([(18,cy+ry*.40),(26,cy+ry-.7),(34,cy+ry-.6),(40,cy+ry*.67)],shade,1.8)
-    if form=='clown' or form=='angel':
-        for x,offset in [(17,2),(28,-1),(38,1)]:
-            h=ry*(.45 if x==17 else .94 if x==28 else .86)
-            stripe=[(x,cy-h),(x-1+offset,cy-h*.42),(x-2,cy+.5),(x+offset,cy+h)]
-            p.line(stripe,'#443452',4.9 if form=='clown' else 3.5)
-            if form=='clown': p.line(stripe,'#fff4d4',2.9)
-    elif form=='surgeon':
-        p.shape([(14,17),(23,12),(33,9),(42,12),(34,12),(29,16),(31,19),
-                 (25,21),(19,18)],'#172f7b')
-        p.oval(26,15,3,1.8,'#4bb6ff')
-    elif form=='royal':
-        p.shape([(12,16),(17,14),(23,11.5),(24,15),(22,20),(24,24.5),(17,22),(12,20)],tail)
-        p.line([(34,19),(39,16),(44,15)],'#672b91',1.7)
-    elif form=='wrasse':
-        for k in [-2,1.4]:
-            p.line([(17,cy+k),(25,cy+k-2),(35,cy+k+.2),(42,cy+k-1)],'#ef75a5',1.5)
-    else:
-        p.line([(22,18),(29,16),(36,17.5)],'#fff26a',1.5)
-        p.line([(40,14),(38.5,18.5),(40.5,21)],shade,1)
-    # Pectoral fin twists forward on the return stroke.
-    p.shape([(34,18),(30,19),(26+pose,22.8),(30,23),(34,21)],light)
-    p.line([(23,cy-ry+1),(29,cy-ry+.1),(34,cy-ry+.4)],light,1.1)
-    p.oval(42.5,15.7,2.75,2.8,'#fff6c6')
-    p.oval(43.1,15.8,1.85,2,'#162237')
-    p.oval(43.5,15,.7,.65,'#ffffff')
-    return p.finish()
+# Keep the tiny device and the high-DPI browser on one projection model.
+# Only regeneration needs Node. Firmware builds use the checked-in atlas.
+VIEWS = 17
+
+
+def write_contours(contours, stroke):
+    lines = ['// Generated from the LAN vector paths by scripts/make_reef_art.py.',
+             '#pragma once', '#include <cstdint>', 'namespace band::contours {']
+    for name, paths in contours.items():
+        assert name.isidentifier() and paths
+        lines.append('inline constexpr int8_t '+name+'[]={')
+        for ink, *xy in paths:
+            assert 0 <= ink < 4 and 4 <= len(xy) <= 254 and len(xy) % 2 == 0
+            assert all(isinstance(p, int) and -127 <= p <= 127 for p in xy)
+            lines.append('    '+','.join(map(str, [ink, len(xy)//2, *xy]))+',')
+        lines.append('};')
+    assert len(stroke) >= 4
+    lines.append('inline constexpr int8_t mantaStroke[][24]={')
+    for row in stroke:
+        assert len(row)==24 and all(isinstance(p,int) and -127<=p<=127 for p in row)
+        lines.append('    {'+','.join(map(str,row))+'},')
+    lines.extend(['};', '}'])
+    (ROOT/'main/luminous_paths.hpp').write_text('\n'.join(lines)+'\n')
+
+
+def mouth_model():
+    page = (ROOT/'main/play.html').read_text()
+    start = page.index('// Fish volume.')
+    shader = page[start:page.index('// End fish volume.', start)]
+    query = 'console.log(JSON.stringify([mouthProfiles,fishDepths,fishColors,growthWidths,waterLines,mantaStroke]));'
+    profiles,depths,colors,widths,contours,stroke=json.loads(subprocess.check_output(['node', '-'], input=(shader+query).encode()))
+    assert len(profiles)==10 and len(depths)==len(colors)==8  # Two procedural swimmers
+    assert len(widths)==len(profiles)
+    for row in widths:
+        assert len(row)==4 and row==sorted(set(row)) and all(isinstance(n,int) and 0<n<=96 for n in row)
+    write_contours(contours,stroke)
+    return shader,profiles,depths,colors,widths
+
+
+def write_mouths(profiles,depths,colors,widths):
+    fields=('reach','height','curve','width','gape','fullness')
+    lines=['// Generated by scripts/make_reef_art.py from the fish mesh in play.html.',
+           '#pragma once', 'namespace band {', 'struct MouthProfile { float '+', '.join(fields)+'; };',
+           'inline constexpr MouthProfile mouthProfiles[]={']
+    for profile in profiles:
+        lines.append('    {'+', '.join(f'{float(profile[k])}f' for k in fields)+'},')
+    lines+=['};', 'inline constexpr int growthWidths[][4]={']
+    lines+=['    {'+', '.join(map(str,row))+'},' for row in widths]
+    lines+=['};',
+            'inline constexpr float fishDepths[]={'+', '.join(f'{float(d)}f' for d in depths)+'};',
+            'inline constexpr unsigned short fishSkin[]={'+
+            ', '.join(hex(rgb565(bytes.fromhex(c[0][1:]))) for c in colors)+'};', '}']
+    (ROOT/'main/mouth_profiles.hpp').write_text('\n'.join(lines)+'\n')
+
+
+def surfaces(shader,widths):
+    emit = f'''
+    for(let species=0;species<8;species++)for(const size of {widths}[species])
+      for(let angle=1;angle<{VIEWS};angle++)
+        process.stdout.write(fishVolume(species,2*angle/{VIEWS-1}-1,size*{S},Math.ceil(size*2/3)*{S}));
+    '''
+    pixels = subprocess.check_output(['node', '-'], input=(shader+emit).encode())
+    at = 0
+    for kind in range(8):
+        poses = []
+        for width in widths[kind]:
+            h = math.ceil(width*2/3)
+            length = width*h*S*S*4
+            poses.append(None)
+            for view in range(1,VIEWS):
+                im = Image.frombytes('RGBA', (width*S, h*S), pixels[at:at+length])
+                at += length
+                poses.append(im.resize((width,h), Image.Resampling.LANCZOS))
+            # Changing the intended heading must not flash a different
+            # quantized edge while the animal is still broadside.
+            poses[-VIEWS]=poses[-1].transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        yield poses
+    assert at == len(pixels)
 
 
 def rgb565(rgb):
@@ -242,20 +304,40 @@ def write_values(out, name, ctype, values):
     out.write('};\n')
 
 
+def write_seabed(out):
+    # One indexed colour and one length byte per run. Keep the final
+    # 240 x 93 pixel grid and stream straight into a clipped LCD strip.
+    plate=reef().convert('RGB').quantize(colors=240, dither=Image.Dither.NONE)
+    table=plate.getpalette()
+    palette=[rgb565(table[i:i+3]) for i in range(0,len(table),3)]
+    runs=[]
+    for index, pixels in groupby(plate.getdata()):
+        n=sum(1 for _ in pixels)
+        while n:
+            count=min(n,255)
+            runs.extend([count,index])
+            n-=count
+    assert sum(runs[::2])==240*93 and max(runs[1::2])<len(palette)
+    write_values(out,'bedPalette','uint16_t',palette)
+    write_values(out,'seabed','uint8_t',runs)
+
+
 def main():
-    with (ROOT/'main/reef_plates.hpp').open('w') as out:
+    # Do not truncate the checked-in resource if regeneration fails.
+    from io import StringIO
+    with StringIO() as out:
         out.write('// Generated by scripts/make_reef_art.py. Native RGB565 artwork.\n'
                   '#pragma once\n#include <cstdint>\nnamespace band::plates {\n')
-        runs=[]
-        for shade, grouped in groupby(map(rgb565,reef().getdata())):
-            runs.extend([sum(1 for _ in grouped),shade])
-        write_values(out,'seabed','uint16_t',runs)
-        palettes,indices,poses=[],[],[]
-        for kind in range(8):
-            images=[fish(kind,width,pose) for width in (40,46,51,55) for pose in (-1,0,1)]
-            # Learn each species' palette from fully covered pixels only. The
-            # upper two bits independently store edge coverage over moving scenery.
-            samples=[rgb[:3] for im in images for rgb in im.getdata() if rgb[3]>=245]
+        write_seabed(out)
+        palettes,indices,columns,poses,footprints=[],[],[],[],[]
+        shader,profiles,depths,skin_colors,widths=mouth_model()
+        for images in surfaces(shader,widths):
+            for start in range(0,len(images),VIEWS):
+                boxes=[im.getchannel('A').point(lambda a:255 if round(a*3/255) else 0).getbbox()
+                       for im in images[start:start+VIEWS]]
+                footprints.append((min(b[0] for b in boxes),min(b[1] for b in boxes),
+                                   max(b[2] for b in boxes),max(b[3] for b in boxes)))
+            samples=[rgb[:3] for im in images for rgb in im.getdata() if rgb[3]>=128]
             colors=Image.new('RGB',(len(samples),1));colors.putdata(samples)
             pal=colors.quantize(colors=64,dither=Image.Dither.NONE)
             palette=pal.getpalette()[:192]
@@ -263,23 +345,49 @@ def main():
             colors64+=(64-len(colors64))*[colors64[-1]]
             palettes.extend(map(rgb565,colors64))
             cache={}
-            for im in images:
-                poses.append((len(indices),*im.size))
-                for r,g,b,alpha in im.getdata():
-                    level=round(alpha*3/255)
-                    if not level:
-                        indices.append(0)
+            for view,im in enumerate(images):
+                # The first and last views are exact reflections. Keep both
+                # in the palette sample, store the columns only once.
+                if view%VIEWS==0:
+                    poses.append(None)
+                    continue
+                base=len(indices)
+                start=len(columns)
+                # Sequential reads in either direction only need byte lengths.
+                for x in range(im.width):
+                    pixels=[im.getpixel((x,y)) for y in range(im.height)]
+                    rows=[y for y,item in enumerate(pixels) if round(item[3]*3/255)]
+                    columns.append(rows[-1]-rows[0]+2 if rows else 0)
+                    if not rows:
                         continue
-                    key=(r,g,b)
-                    if key not in cache:
-                        cache[key]=min(range(64),key=lambda j:sum((a-b)**2 for a,b in zip(key,colors64[j])))
-                    indices.append(level*64+cache[key])
+                    indices.append(rows[0])
+                    for r,g,b,alpha in pixels[rows[0]:rows[-1]+1]:
+                        level=round(alpha*3/255)
+                        if not level:
+                            indices.append(0)
+                            continue
+                        key=r,g,b
+                        if key not in cache:
+                            cache[key]=min(range(64),key=lambda j:sum((a-b)**2 for a,b in zip(key,colors64[j])))
+                        indices.append(level*64+cache[key])
+                poses.append((base,start,*im.size,len(indices)-base))
+                if view%VIEWS==VIEWS-1:
+                    poses[-VIEWS]=poses[-1]
+        assert max(columns)<256 and len(columns)<65536 and max(p[-1] for p in poses)<65536
+        out.write(f'inline constexpr int fishViews={VIEWS};\n')
         write_values(out,'fishPalette','uint16_t',palettes)
         write_values(out,'fishPixels','uint8_t',indices)
-        out.write('struct Pose { unsigned offset; uint8_t width, height; };\ninline constexpr Pose fishPoses[] = {\n')
-        for offset,w,h in poses:
-            out.write(f'    {{{offset},{w},{h}}},\n')
+        write_values(out,'fishColumns','uint8_t',columns)
+        out.write('struct Pose { unsigned offset; uint16_t column; uint8_t width, height; uint16_t bytes; bool mirrored; };\ninline constexpr Pose fishPoses[] = {\n')
+        for i,(offset,column,w,h,length) in enumerate(poses):
+            out.write(f'    {{{offset},{column},{w},{h},{length},{int(i%VIEWS==0)}}},\n')
+        out.write('};\nstruct Footprint { uint8_t left, top, right, bottom; };\n'
+                  'inline constexpr Footprint fishFootprints[] = {\n')
+        for left,top,right,bottom in footprints:
+            out.write(f'    {{{left},{top},{right},{bottom}}},\n')
         out.write('};\n}\n')
+        (ROOT/'main/reef_plates.hpp').write_text(out.getvalue())
+        write_mouths(profiles,depths,skin_colors,widths)
 
 
 if __name__=='__main__':

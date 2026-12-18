@@ -9,6 +9,7 @@ from artifact_contract import validate_image, validate_partition_table
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = 'xiaoke-reef-band'
+EDITION = 'community'
 
 def main():
     parser = argparse.ArgumentParser()
@@ -20,6 +21,10 @@ def main():
     check_config(args.build/'sdkconfig', profile)
     binary = args.build/'xiaoke_reef_band_app.bin'
     raw = binary.read_bytes()
+    performers = hashlib.sha256((ROOT/'main/performers.hpp').read_bytes()).hexdigest()
+    marker = f'XIAOKE_REEF_ART_V1:{EDITION}:{performers}'.encode() + b'\0'
+    if raw.count(marker) != 1:
+        raise ValueError(f'The compiled image does not match the {EDITION} edition artwork')
     version, _ = validate_image(raw, profile['target'], 0x200000)
     check_image_digest(raw)
     check_image_revision(raw, profile)
@@ -43,6 +48,8 @@ def main():
                               'size':0x6000,'sha256':sha(b'')}],
                'nvs':{'partition':'nvs','namespace':'network','keys':{'wifi_ssid':'ssid','wifi_password':'pass'}}}
     manifest = {'schema_version':2,'id':APP,'name':'赛博养鱼改进版 · Pocket Reef Enhanced','version':version,
+                'edition':EDITION,'performers_sha256':performers,
+                'card_icon':(ROOT/'xiaoke/card-icon-48.b64').read_text(encoding='ascii').strip(),
                 'supported_boards':[args.board],'target':profile['target'],
                 'min_flash_size':profile['flash_mb']*0x100000,'build_identity':identity,
                 'languages':['zh-CN'],'themes':['dark'],'layout_id':sha(csv),'category':'games','subcategory':'arcade',

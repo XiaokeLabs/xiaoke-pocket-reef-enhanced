@@ -102,6 +102,8 @@ def export_launcher_audit_contract(root):
 def check_config(config, profile, board_symbol=None):
     values = dict(line.split('=',1) for line in Path(config).read_text().splitlines()
                   if line.startswith('CONFIG_') and '=' in line)
+    if values.get('CONFIG_SPI_FLASH_VERIFY_WRITE') != 'y':
+        raise ValueError('Flash write verification is required. Rebuild in a fresh directory with sdkconfig.defaults.')
     if values.get('CONFIG_IDF_TARGET') != json.dumps(profile['target']):
         raise ValueError('Configured target differs from the exact Core board')
     if values.get('CONFIG_ESPTOOLPY_FLASHSIZE') != json.dumps(str(profile['flash_mb'])+'MB'):
@@ -163,5 +165,5 @@ def check_native_exit(source, profile):
     code = '\n'.join(p.read_text(errors='replace') for p in directory.glob('*.cc'))
     # The actual board owner must consume its native input, never attach a
     # second digital reader to an ADC/touch/RGB pin.
-    if not any(token in code for token in ('xiaoke_return_to_base(', 'XiaokeTouchExit ', 'XiaokeAdcExitButton(')):
-        raise ValueError('No native exit-to-Base implementation for '+profile['name'])
+    if not any(token in code for token in ('esp_restart(', 'XiaokeTouchExit ', 'XiaokeAdcExitButton(')):
+        raise ValueError('No native reboot handler for '+profile['name'])

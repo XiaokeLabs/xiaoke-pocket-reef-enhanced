@@ -59,7 +59,7 @@ public:
         if(!config_.keep_pa) setOutput(config_.pa,config_.pa_inverted);
         setOutput(config_.rail_pin,!config_.rail_active_high);
     }
-    bool open() {
+    bool open(unsigned depth) {
         const auto& c=config_;
         if(c.codec==AudioCodec::None) return false;
         if(!setOutput(c.rail_pin,c.rail_active_high)) return false;
@@ -68,7 +68,7 @@ public:
         inputSlots_=shared?2:c.raw_input_slots;
         outputSlots_=shared||c.speaker_slot_mask==3?2:1;
         i2s_chan_config_t ch=I2S_CHANNEL_DEFAULT_CONFIG(c.tx_port,I2S_ROLE_MASTER);
-        ch.dma_desc_num=4;ch.dma_frame_num=block;ch.auto_clear=true;
+        ch.dma_desc_num=depth;ch.dma_frame_num=block;ch.auto_clear=true;
         if(i2s_new_channel(&ch,&tx_,shared?&rx_:nullptr)!=ESP_OK) return false;
         if(!shared) {
             ch.id=c.rx_port;
@@ -118,8 +118,6 @@ public:
 };
 }
 std::unique_ptr<AudioStream> openRawAudio(const Audio& config) {
-    auto stream=std::make_unique<RawAudio>(config);
-    if(!stream->open()) return {};
-    return stream;
+    return openBufferedAudio<RawAudio>(config);
 }
 }
